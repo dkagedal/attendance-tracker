@@ -21,6 +21,8 @@ import {
   getFirestore,
   DocumentReference,
   DocumentData,
+  FieldValue,
+  Firestore,
 } from "firebase-admin/firestore";
 
 // v1 stuff below.
@@ -31,9 +33,17 @@ import {
   changedEventText,
   newEventHtml,
   newEventText,
+  newPollHtml,
+  newPollText,
+  resolvedPollHtml,
+  resolvedPollText,
 } from "./email";
-import { exportEventToNextcloud } from "./nextcloud";
-import { Band, BandEvent } from "./types";
+import {
+  exportEventToNextcloud,
+  exportPollToNextcloud,
+  exportResolvedPollToNextcloud,
+} from "./nextcloud";
+import { Band, BandEvent, Poll } from "./types";
 import { onRequest } from "firebase-functions/v2/https";
 import { expressApp } from "./api";
 
@@ -426,6 +436,7 @@ export const eventCreated = onDocumentCreated(
     const snapshot = eventSnapshot.data;
     if (!snapshot) return;
     const event = snapshot.data() as BandEvent;
+    if (event.poll_id) return;
     const band = await getBand(bandid);
     const results = await Promise.allSettled([
       notify(
@@ -456,7 +467,9 @@ export const eventUpdated = onDocumentUpdated(
       const eventid = eventSnapshot.params.eventid;
       const snapshot = eventSnapshot.data;
       if (!snapshot) return;
+      const before = snapshot.before.data() as BandEvent;
       const event = snapshot.after.data() as BandEvent;
+      if (before.poll_id || event.poll_id) return;
       const band = await getBand(bandid);
       const results = await Promise.allSettled([
         notify(
@@ -479,6 +492,190 @@ export const eventUpdated = onDocumentUpdated(
       }
     } catch (e: any) {
       logger.error("Error in eventUpdated:", e, e?.stack);
+    }
+  }
+);
+
+export async function resolvePoll(
+  firestore: Firestore,
+  bandId: string,
+  pollId: string,
+  poll: Poll,
+  winnerEventId: string
+): Promise<BandEvent | null> {
+  const eventsSnapshot = await firestore
+    .collection("bands")
+    .doc(bandId)
+    .collection("events")
+    .where("poll_id", "==", pollId)
+    .get();
+
+  const winnerDoc = eventsSnapshot.docs.find((d) => d.id === winnerEventId);
+  if (!winnerDoc) {
+    logger.warn("Winner event not found for poll resolution", {
+      bandId,
+      pollId,
+      winnerEventId,
+    });
+    return null;
+  }
+
+  const winnerData = winnerDoc.data() as BandEvent;
+  const pollDesc = poll.description?.trim() || "";
+  const dateDesc = winnerData.description?.trim() || "";
+  const combinedDescription =
+    pollDesc && dateDesc ? `${pollDesc}\n\n${dateDesc}` : pollDesc || dateDesc;
+
+  const batch = firestore.batch();
+
+  const winnerUpdate: Record<string, any> = {
+    type: poll.type,
+    cancelled: false,
+    poll_id: FieldValue.delete(),
+    location: poll.location?.trim()
+      ? poll.location.trim()
+      : FieldValue.delete(),
+    description: combinedDescription
+      ? combinedDescription
+      : FieldValue.delete(),
+  };
+  batch.update(winnerDoc.ref, winnerUpdate);
+
+  for (const doc of eventsSnapshot.docs) {
+    if (doc.id !== winnerEventId) {
+      batch.update(doc.ref, { cancelled: true });
+    }
+  }
+
+  await batch.commit();
+
+  const finalizedEvent: BandEvent = {
+    type: poll.type,
+    start: winnerData.start,
+    cancelled: false,
+    ...(poll.location?.trim() ? { location: poll.location.trim() } : {}),
+    ...(combinedDescription ? { description: combinedDescription } : {}),
+  };
+  return finalizedEvent;
+}
+
+export async function deletePollCandidates(
+  firestore: Firestore,
+  bandId: string,
+  pollId: string
+): Promise<void> {
+  const eventsSnapshot = await firestore
+    .collection("bands")
+    .doc(bandId)
+    .collection("events")
+    .where("poll_id", "==", pollId)
+    .get();
+
+  await Promise.all(
+    eventsSnapshot.docs.map((doc) => firestore.recursiveDelete(doc.ref))
+  );
+}
+
+export const pollCreated = onDocumentCreated(
+  "bands/{bandid}/polls/{pollid}",
+  async (pollSnapshot) => {
+    const bandid = pollSnapshot.params.bandid;
+    const pollid = pollSnapshot.params.pollid;
+    const snapshot = pollSnapshot.data;
+    if (!snapshot) return;
+    const poll = snapshot.data() as Poll;
+    const [band, candidatesSnap] = await Promise.all([
+      getBand(bandid),
+      db
+        .collection("bands")
+        .doc(bandid)
+        .collection("events")
+        .where("poll_id", "==", pollid)
+        .get(),
+    ]);
+    const candidates = candidatesSnap.docs
+      .map((d) => d.data() as BandEvent)
+      .sort((a, b) => a.start.localeCompare(b.start));
+
+    const results = await Promise.allSettled([
+      notify(
+        bandid,
+        "new_event",
+        {
+          subject: `${band.display_name}: Omröstning – ${poll.type}`,
+          text: newPollText(band, poll, candidates),
+          html: newPollHtml(band, poll, candidates),
+        },
+        pollid
+      ),
+      exportPollToNextcloud(db, bandid, band, poll, candidates),
+    ]);
+    for (const result of results) {
+      if (result.status === "rejected") {
+        logger.error("Error in pollCreated:", result.reason);
+      }
+    }
+  }
+);
+
+export const pollUpdated = onDocumentUpdated(
+  "bands/{bandid}/polls/{pollid}",
+  async (pollSnapshot) => {
+    try {
+      const bandid = pollSnapshot.params.bandid;
+      const pollid = pollSnapshot.params.pollid;
+      const snapshot = pollSnapshot.data;
+      if (!snapshot) return;
+      const before = snapshot.before.data() as Poll;
+      const after = snapshot.after.data() as Poll;
+      if (before.resolved || !after.resolved) {
+        return;
+      }
+
+      const finalizedEvent = await resolvePoll(
+        db,
+        bandid,
+        pollid,
+        after,
+        after.resolved
+      );
+      if (!finalizedEvent) return;
+
+      const band = await getBand(bandid);
+      const results = await Promise.allSettled([
+        notify(
+          bandid,
+          "new_event",
+          {
+            subject: `${band.display_name}: ${finalizedEvent.type}`,
+            text: resolvedPollText(band, finalizedEvent),
+            html: resolvedPollHtml(band, finalizedEvent),
+          },
+          pollid,
+          true
+        ),
+        exportResolvedPollToNextcloud(db, bandid, band, finalizedEvent),
+      ]);
+      for (const result of results) {
+        if (result.status === "rejected") {
+          logger.error("Error in pollUpdated:", result.reason);
+        }
+      }
+    } catch (e: any) {
+      logger.error("Error in pollUpdated:", e, e?.stack);
+    }
+  }
+);
+
+export const pollDeleted = onDocumentDeleted(
+  "bands/{bandid}/polls/{pollid}",
+  async (pollSnapshot) => {
+    const bandid = pollSnapshot.params.bandid;
+    const pollid = pollSnapshot.params.pollid;
+    try {
+      await deletePollCandidates(db, bandid, pollid);
+    } catch (e: any) {
+      logger.error("Error in pollDeleted:", e, e?.stack);
     }
   }
 );

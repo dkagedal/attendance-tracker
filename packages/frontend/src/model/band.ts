@@ -6,6 +6,7 @@ import {
 } from "firebase/firestore";
 import { UID } from "../datamodel";
 import { BandEventCollectionReference, BandEventReference } from "./bandevent";
+import { PollCollectionReference, PollReference } from "./poll";
 import {
   JoinRequestCollectionReference,
   JoinRequestReference,
@@ -33,6 +34,14 @@ export class BandReference {
 
   event(eventid: string) {
     return new BandEventReference(doc(this.dbref, "events", eventid));
+  }
+
+  polls(): PollCollectionReference {
+    return new PollCollectionReference(collection(this.dbref, "polls"));
+  }
+
+  poll(pollid: string): PollReference {
+    return new PollReference(doc(this.dbref, "polls", pollid));
   }
 
   members(): MemberCollectionReference {

@@ -29,4 +29,13 @@ export type BandEvent = {
   location?: string;
   description?: string;
   cancelled?: boolean;
+  poll_id?: string;
+};
+
+export type Poll = {
+  type: string;
+  location?: string;
+  description?: string;
+  cancelled?: boolean;
+  resolved?: string | null;
 };

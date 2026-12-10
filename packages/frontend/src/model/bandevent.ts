@@ -59,6 +59,7 @@ export interface BandEvent {
   location?: string;
   description?: string;
   cancelled?: boolean;
+  poll_id?: string;
   year: () => string;
   hasStopTime: () => boolean;
   clone: () => BandEvent;
@@ -84,6 +85,9 @@ const BandEventConverter: FirestoreDataConverter<BandEvent> = {
     } else {
       data.cancelled = false;
     }
+    if (event.poll_id) {
+      data.poll_id = event.poll_id;
+    }
     return data;
   },
 
@@ -96,7 +100,8 @@ const BandEventConverter: FirestoreDataConverter<BandEvent> = {
       data.stop,
       data.location,
       data.description,
-      !!data.cancelled
+      !!data.cancelled,
+      data.poll_id
     );
   },
 };
@@ -110,7 +115,8 @@ export class BandEventFromDb implements BandEvent {
     public stop?: string,
     public location?: string,
     public description?: string,
-    public cancelled?: boolean
+    public cancelled?: boolean,
+    public poll_id?: string
   ) {}
 
   get id() {
@@ -133,7 +139,8 @@ export class BandEventFromDb implements BandEvent {
       this.stop,
       this.location,
       this.description,
-      this.cancelled
+      this.cancelled,
+      this.poll_id
     );
   }
 
@@ -145,7 +152,8 @@ export class BandEventFromDb implements BandEvent {
       undefined,
       "",
       "",
-      false
+      false,
+      undefined
     );
   }
 }

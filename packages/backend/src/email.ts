@@ -1,5 +1,5 @@
 import { marked } from "marked";
-import { Band, BandEvent } from "./types";
+import { Band, BandEvent, Poll } from "./types";
 
 function escape(s: string): string {
   return s
@@ -132,4 +132,88 @@ export function newEventText(band: Band, event: BandEvent): string {
 
 ${eventRowText(event)}
 `;
+}
+
+export function newPollText(
+  band: Band,
+  poll: Poll,
+  candidates: BandEvent[]
+): string {
+  const lines = [
+    `En ny datumomröstning har skapats för ${escape(band.display_name)}.`,
+    "",
+    `${escape(poll.type)}`,
+  ];
+  if (poll.location) {
+    lines.push(`Plats: ${escape(poll.location)}`);
+  }
+  if (poll.description) {
+    lines.push("", escape(poll.description));
+  }
+  if (candidates.length > 0) {
+    lines.push("", "Föreslagna datum:");
+    for (const c of candidates) {
+      const dateStr = formatStart(c.start);
+      const comment = c.description ? ` (${escape(c.description)})` : "";
+      lines.push(`  - ${dateStr}${comment}`);
+    }
+  }
+  return lines.join("\n") + "\n";
+}
+
+export function newPollHtml(
+  band: Band,
+  poll: Poll,
+  candidates: BandEvent[]
+): string {
+  const title = escape(poll.type);
+  const loc = poll.location
+    ? `<span style="font-style: italic; font-size: 0.875em">${escape(
+        poll.location
+      )}</span><br>`
+    : "";
+  const desc = poll.description
+    ? `<div style="font-size: 0.875em">${marked.parse(poll.description)}</div>`
+    : "";
+  const dateItems = candidates
+    .map((c) => {
+      const dateStr = formatStart(c.start);
+      const comment = c.description ? ` — ${escape(c.description)}` : "";
+      return `<li>${dateStr}${comment}</li>`;
+    })
+    .join("\n");
+  const datesBlock =
+    candidates.length > 0
+      ? `<p style="margin-bottom: 0.25em"><strong>Föreslagna datum:</strong></p><ul style="margin-top: 0">${dateItems}</ul>`
+      : "";
+
+  return `<html>
+<body>
+<p>En ny datumomröstning har skapats för ${escape(band.display_name)}.</p>
+<div style="margin-top: 1em">
+  <span style="font-weight: 600">${title}</span><br>
+  ${loc}
+  ${desc}
+  ${datesBlock}
+</div>
+</body>
+</html>`;
+}
+
+export function resolvedPollText(band: Band, event: BandEvent): string {
+  return `Datum har valts för en omröstning i ${escape(band.display_name)}.
+
+${eventRowText(event)}
+`;
+}
+
+export function resolvedPollHtml(band: Band, event: BandEvent): string {
+  return `<html>
+<body>
+<p>Datum har valts för en omröstning i ${escape(band.display_name)}.</p>
+<table border=0 style="margin-top: 1em">
+${eventRowHtml(event)}
+</table>
+</body>
+</html>`;
 }

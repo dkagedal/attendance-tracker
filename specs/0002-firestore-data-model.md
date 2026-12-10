@@ -21,11 +21,18 @@ The database is structured as follows:
     - `start`: (string) ISO 8601 timestamp for when the event starts.
     - `stop`: (optional, string) ISO 8601 timestamp for when the event ends.
     - `location`: (optional, string) Venue name or address.
-    - `description`: (optional, string) Description of the event.
+    - `description`: (optional, string) Description of the event (for poll candidates, holds the optional per-date comment).
     - `cancelled`: (optional, boolean) Set to true if the event is cancelled.
+    - `poll_id`: (optional, string) ID of the parent `/bands/{bandId}/polls/{pollId}` document while this event is a voting candidate (and retained on unselected candidates after resolution).
     - `/bands/{bandId}/events/{eventId}/participants/{uid}`: Sub-collection of participants for the event.
       - `attending`: (string) The user's response: "yes", "no", "sub", or "na".
       - `comment`: (optional, string) A comment from the user.
+  - `/bands/{bandId}/polls/{pollId}`: Sub-collection of date voting events for the band.
+    - `type`: (string) The type/title of the event.
+    - `location`: (optional, string) Venue name or address.
+    - `description`: (optional, string) Shared Markdown description of the event.
+    - `cancelled`: (optional, boolean) Set to true if the poll is cancelled.
+    - `resolved`: (nullable, string) `null` while voting is open; set to the winning `{eventId}` once an admin selects a date.
   - `/bands/{bandId}/members/{uid}`: Sub-collection of members in the band.
     - `display_name`: (string) The user's display name within the context of this band.
     - `admin`: (boolean) True if the user is an administrator for the band.

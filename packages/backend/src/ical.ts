@@ -365,7 +365,7 @@ export function generateIcalFeed(options: GenerateIcalOptions): string {
   ];
 
   for (const { id, event, participant } of events) {
-    if (event.cancelled || !event.start) {
+    if (event.cancelled || event.poll_id || !event.start) {
       continue;
     }
 

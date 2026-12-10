@@ -2,7 +2,7 @@ import * as crypto from "crypto";
 import { Firestore } from "firebase-admin/firestore";
 import * as logger from "firebase-functions/logger";
 import { formatStart } from "./email";
-import { Band, BandEvent } from "./types";
+import { Band, BandEvent, Poll } from "./types";
 
 export type NextcloudAuth = {
   username: string;
@@ -53,6 +53,39 @@ export function newEventTalkMessage(band: Band, event: BandEvent): string {
 
 export function changedEventTalkMessage(band: Band, event: BandEvent): string {
   return `En händelse har ändrats i kalendern för **${
+    band.display_name
+  }**.\n\n${formatEventDetails(event)}`;
+}
+
+export function newPollTalkMessage(
+  band: Band,
+  poll: Poll,
+  candidates: BandEvent[]
+): string {
+  const lines = [
+    `En ny datumomröstning har skapats för **${band.display_name}**.`,
+    "",
+    `**${poll.type}**`,
+  ];
+  if (poll.location) {
+    lines.push(`Plats: ${poll.location}`);
+  }
+  if (poll.description) {
+    lines.push("", poll.description.trim());
+  }
+  if (candidates.length > 0) {
+    lines.push("", "Föreslagna datum:");
+    for (const c of candidates) {
+      const dateStr = formatStart(c.start);
+      const comment = c.description ? ` — ${c.description.trim()}` : "";
+      lines.push(`- ${dateStr}${comment}`);
+    }
+  }
+  return lines.join("\n");
+}
+
+export function resolvedPollTalkMessage(band: Band, event: BandEvent): string {
+  return `Datum har valts för en omröstning i **${
     band.display_name
   }**.\n\n${formatEventDetails(event)}`;
 }
@@ -165,5 +198,65 @@ export async function exportEventToNextcloud(
       : changedEventTalkMessage(band, event);
 
   logger.info("Posting Nextcloud Talk notification", { bandId, trigger });
+  await postTalkMessage(config, message, fetchImpl);
+}
+
+async function getTalkConfigForTrigger(
+  db: Firestore,
+  bandId: string,
+  trigger: NextcloudEventTrigger
+): Promise<NextcloudConfig | null> {
+  const doc = await db
+    .collection("bands")
+    .doc(bandId)
+    .collection("admin")
+    .doc("nextcloud")
+    .get();
+
+  if (!doc.exists) {
+    return null;
+  }
+
+  const config = doc.data() as NextcloudConfig;
+  if (!config.talk || config.talk.enabled === false) {
+    return null;
+  }
+
+  const triggerEnabled = config.talk.events?.[trigger] ?? true;
+  if (!triggerEnabled) {
+    return null;
+  }
+
+  return config;
+}
+
+export async function exportPollToNextcloud(
+  db: Firestore,
+  bandId: string,
+  band: Band,
+  poll: Poll,
+  candidates: BandEvent[],
+  fetchImpl: typeof fetch = fetch
+): Promise<void> {
+  const config = await getTalkConfigForTrigger(db, bandId, "event_created");
+  if (!config) return;
+
+  const message = newPollTalkMessage(band, poll, candidates);
+  logger.info("Posting Nextcloud Talk poll notification", { bandId });
+  await postTalkMessage(config, message, fetchImpl);
+}
+
+export async function exportResolvedPollToNextcloud(
+  db: Firestore,
+  bandId: string,
+  band: Band,
+  event: BandEvent,
+  fetchImpl: typeof fetch = fetch
+): Promise<void> {
+  const config = await getTalkConfigForTrigger(db, bandId, "event_updated");
+  if (!config) return;
+
+  const message = resolvedPollTalkMessage(band, event);
+  logger.info("Posting Nextcloud Talk resolved poll notification", { bandId });
   await postTalkMessage(config, message, fetchImpl);
 }
