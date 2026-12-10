@@ -724,4 +724,131 @@ describe("Access rules", () => {
       });
     });
   });
+
+  describe("Polls", () => {
+    const OPEN_POLL = {
+      type: "Sommarspelning",
+      location: "Kulturhuset",
+      description: "Vilken dag passar bäst?",
+      cancelled: false,
+      resolved: null,
+    };
+
+    async function seedBandWithMembers() {
+      await testEnv.withSecurityRulesDisabled(async (context) => {
+        const db = context.firestore();
+        await db.doc("users/ringo").set({ bands: { beatles: {} } });
+        await db.doc("users/paul").set({ bands: { beatles: {} } });
+        await db.doc("bands/beatles").set({ display_name: "The Beatles" });
+        await db
+          .doc("bands/beatles/members/ringo")
+          .set({ display_name: "Ringo", admin: false });
+        await db
+          .doc("bands/beatles/members/paul")
+          .set({ display_name: "Paul", admin: true });
+      });
+    }
+
+    it("can be read, created, edited, and deleted by band members", async () => {
+      await seedBandWithMembers();
+
+      const ringo = testEnv.authenticatedContext("ringo");
+      const polls = ringo.firestore().collection("bands/beatles/polls");
+      const pollDoc = polls.doc("poll1");
+
+      await assertSucceeds(pollDoc.set(OPEN_POLL));
+      await assertSucceeds(polls.get());
+      await assertSucceeds(
+        pollDoc.update({
+          description: "Uppdaterad beskrivning",
+          cancelled: true,
+        })
+      );
+      await assertSucceeds(pollDoc.delete());
+    });
+
+    it("cannot be read or written by non-members", async () => {
+      await seedBandWithMembers();
+      await testEnv.withSecurityRulesDisabled(async (context) => {
+        await context
+          .firestore()
+          .doc("bands/beatles/polls/poll1")
+          .set(OPEN_POLL);
+      });
+
+      const outsider = testEnv.authenticatedContext("outsider");
+      const pollDoc = outsider.firestore().doc("bands/beatles/polls/poll1");
+      await assertFails(pollDoc.get());
+      await assertFails(pollDoc.set(OPEN_POLL));
+      await assertFails(pollDoc.update({ type: "Hacked" }));
+      await assertFails(pollDoc.delete());
+    });
+
+    it("cannot be created already resolved", async () => {
+      await seedBandWithMembers();
+
+      const paul = testEnv.authenticatedContext("paul");
+      const pollDoc = paul.firestore().doc("bands/beatles/polls/poll1");
+      await assertFails(pollDoc.set({ ...OPEN_POLL, resolved: "ev1" }));
+    });
+
+    it("can only be resolved by band admins", async () => {
+      await seedBandWithMembers();
+      await testEnv.withSecurityRulesDisabled(async (context) => {
+        await context
+          .firestore()
+          .doc("bands/beatles/polls/poll1")
+          .set(OPEN_POLL);
+      });
+
+      const ringo = testEnv.authenticatedContext("ringo");
+      await assertFails(
+        ringo
+          .firestore()
+          .doc("bands/beatles/polls/poll1")
+          .update({ resolved: "ev1" })
+      );
+
+      const paul = testEnv.authenticatedContext("paul");
+      await assertSucceeds(
+        paul
+          .firestore()
+          .doc("bands/beatles/polls/poll1")
+          .update({ resolved: "ev1" })
+      );
+    });
+
+    it("prevents non-admins from stripping poll_id from candidate events", async () => {
+      await seedBandWithMembers();
+      await testEnv.withSecurityRulesDisabled(async (context) => {
+        await context.firestore().doc("bands/beatles/events/cand1").set({
+          type: "Sommarspelning",
+          start: "2026-06-15",
+          poll_id: "poll1",
+          cancelled: false,
+        });
+      });
+
+      const ringo = testEnv.authenticatedContext("ringo");
+      const candRef = ringo.firestore().doc("bands/beatles/events/cand1");
+      // Editing date/comment while keeping poll_id is allowed for members
+      await assertSucceeds(
+        candRef.set({
+          type: "Sommarspelning",
+          start: "2026-06-16",
+          description: "Kväll",
+          poll_id: "poll1",
+          cancelled: false,
+        })
+      );
+      // Removing poll_id is denied for non-admins
+      await assertFails(
+        candRef.set({
+          type: "Sommarspelning",
+          start: "2026-06-16",
+          cancelled: false,
+        })
+      );
+    });
+  });
 });

@@ -361,9 +361,10 @@ const handleCalendarFeed = async (
       .orderBy("start")
       .get();
 
-    const activeEventDocs = eventsSnapshot.docs.filter(
-      (doc) => !(doc.data() as BandEvent).cancelled
-    );
+    const activeEventDocs = eventsSnapshot.docs.filter((doc) => {
+      const data = doc.data() as BandEvent;
+      return !data.cancelled && !data.poll_id;
+    });
 
     const participantByEventId = new Map<string, CalendarParticipant>();
     if (activeEventDocs.length > 0) {

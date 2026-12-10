@@ -32,6 +32,8 @@ import "./api-keys";
 import "./app-toast";
 import { AppToast } from "./app-toast";
 import { EventEditor } from "./event-editor";
+import "./poll-editor";
+import { PollEditor } from "./poll-editor";
 import { repeat } from "lit/directives/repeat.js";
 import { BandEventFromDb } from "../model/bandevent";
 import { User } from "../datamodel";
@@ -115,6 +117,12 @@ export class AppMain extends LitElement {
 
   @query("#add-dialog-editor")
   addDialogEditor: EventEditor;
+
+  @query("#add-dialog-poll-editor")
+  addDialogPollEditor: PollEditor;
+
+  @state()
+  addDialogMode: "event" | "poll" = "event";
 
   @query("app-drawer")
   drawer: AppDrawer;
@@ -322,14 +330,38 @@ export class AppMain extends LitElement {
   }
 
   addNewEvent() {
-    this.addDialogEditor.data = BandEventFromDb.empty();
-    this.addDialog.show();
+    this.addDialogMode = "event";
+    this.updateComplete.then(() => {
+      if (this.addDialogEditor) {
+        this.addDialogEditor.data = BandEventFromDb.empty();
+      }
+      if (this.addDialogPollEditor) {
+        this.addDialogPollEditor.reset();
+      }
+      this.addDialog.show();
+    });
   }
 
-  saveNewEvent(): void {
+  async saveNewEvent(): Promise<void> {
+    if (this.addDialogMode === "poll") {
+      const pollEditor = this.addDialogPollEditor;
+      if (pollEditor && pollEditor.checkValidity()) {
+        try {
+          await pollEditor.save(this.bandid);
+          console.log("Poll add successful");
+          this.addDialog.close();
+        } catch (reason) {
+          console.log("Poll add failed:", reason);
+          this.addErrorMessage("Kunde inte skapa omröstning", reason);
+          this.addDialog.close();
+        }
+      }
+      return;
+    }
+
     const editor = this.addDialogEditor;
     console.log("[app-main] Editor:", editor);
-    if (editor.checkValidity()) {
+    if (editor && editor.checkValidity()) {
       editor.save();
       const event = editor.data;
       console.log("New data:", event);
@@ -452,6 +484,36 @@ export class AppMain extends LitElement {
     .errordetail {
       color: #444;
       font-family: monospace;
+    }
+
+    .mode-toggle {
+      display: flex;
+      gap: var(--app-spacing-xs);
+      margin-bottom: var(--app-spacing-md);
+      background: var(--app-color-background);
+      padding: 4px;
+      border-radius: var(--app-radius-md);
+      border: 1px solid var(--app-color-border);
+    }
+
+    .mode-tab {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: var(--app-spacing-xs) var(--app-spacing-sm);
+      border-radius: var(--app-radius-sm);
+      font-family: var(--app-font-family);
+      font-size: var(--app-font-size-sm);
+      font-weight: var(--app-font-weight-medium);
+      color: var(--app-color-text-secondary);
+      cursor: pointer;
+      transition: background-color 0.15s, color 0.15s;
+    }
+
+    .mode-tab.active {
+      background: var(--app-color-surface);
+      color: var(--app-color-primary-700);
+      box-shadow: var(--app-shadow-sm);
     }
   `;
 
@@ -583,6 +645,7 @@ export class AppMain extends LitElement {
         id="band"
         bandid=${this.bandid}
         uid=${this.firebaseUser.uid}
+        ?isAdmin=${!!this.membership?.admin}
         @loaded=${() => {
           this.loadingSchedule = false;
         }}
@@ -596,8 +659,43 @@ export class AppMain extends LitElement {
           @click=${() => this.addNewEvent()}
         ></app-button>
       </div>
-      <app-dialog id="add-dialog" heading="Ny händelse" hideCloseButton>
-        <event-editor id="add-dialog-editor"></event-editor>
+      <app-dialog
+        id="add-dialog"
+        heading=${this.addDialogMode === "poll"
+          ? "Ny datumomröstning"
+          : "Ny händelse"}
+        hideCloseButton
+      >
+        <div class="mode-toggle" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            class="mode-tab ${this.addDialogMode === "event" ? "active" : ""}"
+            aria-selected=${this.addDialogMode === "event" ? "true" : "false"}
+            @click=${() => {
+              this.addDialogMode = "event";
+            }}
+          >
+            Händelse
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="mode-tab ${this.addDialogMode === "poll" ? "active" : ""}"
+            aria-selected=${this.addDialogMode === "poll" ? "true" : "false"}
+            @click=${() => {
+              this.addDialogMode = "poll";
+              this.updateComplete.then(() => {
+                this.addDialogPollEditor?.reset();
+              });
+            }}
+          >
+            Datumomröstning
+          </button>
+        </div>
+        ${this.addDialogMode === "poll"
+          ? html`<poll-editor id="add-dialog-poll-editor"></poll-editor>`
+          : html`<event-editor id="add-dialog-editor"></event-editor>`}
         <app-button
           slot="primaryAction"
           variant="primary"

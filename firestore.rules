@@ -27,9 +27,12 @@ rules_version = '2';
 //       - createdAt: timestamp (required)
 //   Subcollection: /bands/{band}/events/{event}
 //     - type: string, start: string, stop?: string, location?: string,
-//       description?: string, cancelled?: bool
+//       description?: string, cancelled?: bool, poll_id?: string
 //     Subcollection: /bands/{band}/events/{event}/participants/{participant}
 //       - attending: string, comment?: string
+//   Subcollection: /bands/{band}/polls/{poll}
+//     - type: string, location?: string, description?: string,
+//       cancelled?: bool, resolved: string | null
 //
 // ===============================================================
 
@@ -142,13 +145,29 @@ service cloud.firestore {
         }
       }
 
-    	match /events/{event} {
-        allow read, write: if isMember(request.auth.uid);
+      match /events/{event} {
+        allow read, create, delete: if isMember(request.auth.uid);
+        allow update: if isMember(request.auth.uid) &&
+          (!(resource.data.get('poll_id', null) != null &&
+             request.resource.data.get('poll_id', null) == null) ||
+           isAdmin(request.auth.uid));
 
         match /participants/{participant} {
           allow read: if isMember(request.auth.uid);
           allow write: if request.resource.id == request.auth.uid && isMember(request.auth.uid);
         }
+      }
+
+      match /polls/{poll} {
+        allow read: if isMember(request.auth.uid);
+        allow create: if isMember(request.auth.uid) &&
+          request.resource.data.type is string &&
+          request.resource.data.get('resolved', null) == null;
+        allow update: if isMember(request.auth.uid) &&
+          ((resource.data.get('resolved', null) == null &&
+            request.resource.data.get('resolved', null) == null) ||
+           isAdmin(request.auth.uid));
+        allow delete: if isMember(request.auth.uid);
       }
     }
   }
