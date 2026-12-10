@@ -23,7 +23,7 @@ export class DateBox extends LitElement {
     .date-month {
       font-size: 0.75rem;
       text-transform: uppercase;
-      color: var(--app-color-primary-700);
+      color: var(--date-box-month-color, var(--app-color-primary-700));
       font-weight: var(--app-font-weight-bold);
       line-height: 1;
       margin-bottom: 4px;

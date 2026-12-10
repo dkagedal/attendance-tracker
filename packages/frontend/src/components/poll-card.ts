@@ -272,10 +272,10 @@ export class PollCard extends LitElement {
 
       display: block;
       box-sizing: border-box;
-      background-color: var(--app-color-surface);
+      background-color: var(--app-color-amber-100);
       border-radius: var(--app-radius-lg);
       box-shadow: var(--app-shadow-sm);
-      border: 1px solid var(--app-color-primary-300);
+      border: 2px dashed var(--app-color-amber-400);
       padding: var(--app-spacing-md);
       height: 8em;
       transition: height var(--transition-time) ease,
@@ -287,6 +287,7 @@ export class PollCard extends LitElement {
     :host([cancelled]) {
       opacity: 0.6;
       cursor: default;
+      background-color: var(--app-color-surface);
       border-color: var(--app-color-border);
     }
 
@@ -336,12 +337,65 @@ export class PollCard extends LitElement {
       visibility: hidden;
     }
 
-    .content > date-box {
+    .date-stack {
       grid-area: date;
+      position: relative;
     }
 
-    :host([selected]) .content > date-box {
+    .date-stack.stack-2 {
+      margin-bottom: 5px;
+    }
+
+    .date-stack.stack-3 {
+      margin-bottom: 10px;
+    }
+
+    :host([selected]) .date-stack {
       cursor: pointer;
+    }
+
+    .date-stack date-box {
+      position: relative;
+      z-index: 3;
+      background-color: var(--app-color-surface);
+      border-color: var(--app-color-amber-400);
+      --date-box-month-color: var(--app-color-amber-800);
+      box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+    }
+
+    .date-stack-card {
+      position: absolute;
+      inset: 0;
+      border: 1px solid var(--app-color-amber-300);
+      border-radius: var(--app-radius-md);
+      box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+      pointer-events: none;
+    }
+
+    .date-stack-card.layer-1 {
+      z-index: 2;
+      left: 4px;
+      right: 4px;
+      transform: translateY(5px);
+      background-color: var(--app-color-amber-100);
+    }
+
+    .date-stack-card.layer-2 {
+      z-index: 1;
+      left: 8px;
+      right: 8px;
+      transform: translateY(10px);
+      background-color: var(--app-color-amber-200);
+    }
+
+    :host([cancelled]) .date-stack date-box {
+      border-color: var(--app-color-border);
+      --date-box-month-color: var(--app-color-text-secondary);
+    }
+
+    :host([cancelled]) .date-stack-card {
+      border-color: var(--app-color-border);
+      background-color: var(--app-color-background);
     }
 
     .info {
@@ -377,9 +431,9 @@ export class PollCard extends LitElement {
     }
 
     .badge.poll {
-      background-color: var(--app-color-primary-100);
-      color: var(--app-color-primary-800);
-      border: 1px solid var(--app-color-primary-300);
+      background-color: var(--app-color-amber-200);
+      color: var(--app-color-amber-900);
+      border: 1px solid var(--app-color-amber-400);
     }
 
     .badge.cancelled {
@@ -578,11 +632,11 @@ export class PollCard extends LitElement {
       cursor: pointer;
       align-items: center;
       justify-content: center;
-      color: var(--app-color-primary-700);
+      color: var(--app-color-amber-800);
     }
 
     .closer:hover {
-      background-color: var(--app-color-primary-100);
+      background-color: var(--app-color-amber-200);
     }
 
     .closer app-icon {
@@ -803,13 +857,30 @@ export class PollCard extends LitElement {
     const datesSummary = this.candidates
       .map((c) => formatShortDate(c.start))
       .join(", ");
+    const stackClass =
+      this.candidates.length >= 3
+        ? "stack-3"
+        : this.candidates.length === 2
+        ? "stack-2"
+        : "";
 
     return html`
       <div class="content">
-        <date-box
-          date=${earliestStart}
-          @click=${this.handleDateBoxClick}
-        ></date-box>
+        <div class="date-stack ${stackClass}" @click=${this.handleDateBoxClick}>
+          ${this.candidates.length >= 3
+            ? html`<div
+                class="date-stack-card layer-2"
+                aria-hidden="true"
+              ></div>`
+            : ""}
+          ${this.candidates.length >= 2
+            ? html`<div
+                class="date-stack-card layer-1"
+                aria-hidden="true"
+              ></div>`
+            : ""}
+          <date-box date=${earliestStart}></date-box>
+        </div>
 
         <div class="info">
           <div class="title-row">

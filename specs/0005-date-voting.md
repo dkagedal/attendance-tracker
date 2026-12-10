@@ -19,8 +19,8 @@ Date voting events ("Datumomröstning") allow bands to propose multiple candidat
 ### Viewing and Responding in the Schedule
 
 1. Open voting events appear in the main band schedule alongside regular events, sorted chronologically by their earliest upcoming candidate date.
-2. In the collapsed card view, a voting event shows:
-   - The earliest proposed date in the date box.
+2. In the collapsed card view, a voting event is visually distinguished from regular events with an amber-tinted surface and a dashed border, and shows:
+   - A stacked date box displaying the earliest proposed date in front of layered cards representing additional candidate dates.
    - The event title with an **"Omröstning"** badge.
    - A summary of the proposed dates and location.
    - A single-line truncated preview of the description (or an **"Inställt"** badge if cancelled).
