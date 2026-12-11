@@ -75,6 +75,24 @@ async function extractBandId(): Promise<string | null> {
   return await bandFromHostname();
 }
 
+const LAST_BAND_STORAGE_KEY = "lastBandId";
+
+function getLastBandId(): string | null {
+  try {
+    return localStorage.getItem(LAST_BAND_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function setLastBandId(bandId: string): void {
+  try {
+    localStorage.setItem(LAST_BAND_STORAGE_KEY, bandId);
+  } catch {
+    // Ignore storage errors (e.g. private browsing or disabled storage).
+  }
+}
+
 @customElement("app-main")
 export class AppMain extends LitElement {
   @property({ type: Object, attribute: false })
@@ -189,6 +207,8 @@ export class AppMain extends LitElement {
       console.log("[app-main] Band id:", bandid);
       this.bandid = bandid;
       this.loading.delete("bandid");
+      this.maybeSelectDefaultBand();
+      this.requestUpdate();
     }
 
     if (changedProperties.has("firebaseUser")) {
@@ -304,8 +324,23 @@ export class AppMain extends LitElement {
     console.log("[app-main] Bands:", bands);
     this.loading.delete("bands");
     this.bands = bands;
-    if (!this.bandid && Object.keys(bands).length == 1) {
-      this.selectBand(Object.keys(bands)[0]);
+    this.maybeSelectDefaultBand();
+  }
+
+  maybeSelectDefaultBand() {
+    if (
+      this.bandid ||
+      this.loading.has("bandid") ||
+      this.loading.has("bands") ||
+      !this.firebaseUser
+    ) {
+      return;
+    }
+    const lastBandId = getLastBandId();
+    if (lastBandId && lastBandId in this.bands) {
+      this.selectBand(lastBandId);
+    } else if (Object.keys(this.bands).length == 1) {
+      this.selectBand(Object.keys(this.bands)[0]);
     }
   }
 
@@ -322,6 +357,7 @@ export class AppMain extends LitElement {
   async selectBand(bandId: string) {
     console.log("Selecting band", bandId);
     this.bandid = bandId;
+    setLastBandId(bandId);
     // TODO: send event
     const urlPath = await bandUrlPath(bandId);
     if (location.pathname != urlPath) {
