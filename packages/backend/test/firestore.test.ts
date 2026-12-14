@@ -851,4 +851,76 @@ describe("Access rules", () => {
       );
     });
   });
+
+  describe("Backend-only email configuration and mail outbox", () => {
+    async function seedEmailFixtures() {
+      await testEnv.withSecurityRulesDisabled(async (context) => {
+        const db = context.firestore();
+        await db.doc("bands/beatles").set({ display_name: "The Beatles" });
+        await db.doc("bands/beatles/members/paul").set({
+          display_name: "Paul",
+          admin: true,
+        });
+        await db.doc("bands/beatles/members/ringo").set({
+          display_name: "Ringo",
+          admin: false,
+        });
+        await db.doc("config/email").set({
+          provider: "cloudflare",
+          default_from: "noreply@kommer.app",
+          cloudflare: { account_id: "acct", api_token: "secret" },
+        });
+        await db.doc("mail/m1").set({
+          bandId: "beatles",
+          from: "beatles@kommer.app",
+          to: ["paul@example.com"],
+          message: { subject: "Test", text: "Hello" },
+        });
+        await db.doc("bands/beatles/admin/settings").set({
+          from_address: "beatles@kommer.app",
+        });
+        await db.doc("bands/beatles/admin/notify").set({
+          new_event: { from: "beatles@kommer.app", to: ["paul@example.com"] },
+        });
+        await db.doc("bands/beatles/admin/email").set({
+          provider: "cloudflare",
+          cloudflare: { account_id: "band-acct", api_token: "band-secret" },
+        });
+        await db.doc("bands/beatles/mail_threads/new_event-e1").set({
+          rootMessageId: "<root@kommer.app>",
+          lastMessageId: "<root@kommer.app>",
+          references: ["<root@kommer.app>"],
+        });
+      });
+    }
+
+    const protectedPaths = [
+      "config/email",
+      "mail/m1",
+      "bands/beatles/admin/settings",
+      "bands/beatles/admin/notify",
+      "bands/beatles/admin/email",
+      "bands/beatles/mail_threads/new_event-e1",
+    ];
+
+    it("denies all client read and write access to backend-only email paths", async () => {
+      await seedEmailFixtures();
+
+      const contexts = [
+        testEnv.unauthenticatedContext(),
+        testEnv.authenticatedContext("ringo"),
+        testEnv.authenticatedContext("paul"),
+      ];
+
+      for (const ctx of contexts) {
+        const db = ctx.firestore();
+        for (const path of protectedPaths) {
+          const ref = db.doc(path);
+          await assertFails(ref.get());
+          await assertFails(ref.set({ tampered: true }));
+          await assertFails(ref.delete());
+        }
+      }
+    });
+  });
 });

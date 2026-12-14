@@ -12,9 +12,23 @@ rules_version = '2';
 // Collection: /hosts/{hostname}
 //   - band: string (custom hostname mapping, publicly readable by get)
 //
+// Document: /config/email
+//   - Backend-only deployment email configuration (no client access)
+//
+// Collection: /mail/{mailId}
+//   - Backend-only outgoing email outbox (no client access)
+//
 // Collection: /bands/{band}
 //   - display_name: string, logo?: string, timezone?: string, sections?: list
+//   Document: /bands/{band}/admin/settings
+//     - Backend-only (no client access)
+//   Document: /bands/{band}/admin/notify
+//     - Backend-only (no client access)
+//   Document: /bands/{band}/admin/email
+//     - Backend-only (no client access)
 //   Document: /bands/{band}/admin/nextcloud
+//     - Backend-only (no client access)
+//   Subcollection: /bands/{band}/mail_threads/{thread}
 //     - Backend-only (no client access)
 //   Subcollection: /bands/{band}/join_requests/{user}
 //     - display_name: string, url: string, approved: bool

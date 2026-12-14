@@ -44,6 +44,7 @@ import {
   exportResolvedPollToNextcloud,
 } from "./nextcloud";
 import { Band, BandEvent, Poll } from "./types";
+import { MailDocument, MailMessage, processMailDocument } from "./mail";
 import { onRequest } from "firebase-functions/v2/https";
 import { expressApp } from "./api";
 
@@ -199,13 +200,6 @@ export async function calculateNotifications(bandid: string) {
   await bandRef.collection("admin").doc("notify").set(notifications);
 }
 
-type MailMessage = {
-  subject: string;
-  text: string;
-  html?: string;
-  messageId?: string;
-};
-
 async function notify(
   bandid: string,
   notificationType: string,
@@ -233,21 +227,26 @@ async function notify(
       to: envelope,
     };
   }
-  envelope.message = message;
-  logger.info("Notify", bandid, notificationType, envelope.from, envelope.to);
-  if (!message.messageId) {
-    const baseMessageId = `<${notificationType}-${extraKey}@${bandid}>`;
-    if (followUp) {
-      message.messageId = `<${notificationType}-${extraKey}-${Date.now()}@${bandid}>`;
-      envelope.headers = {
-        "In-Reply-To": baseMessageId,
-        References: baseMessageId,
-      };
-    } else {
-      message.messageId = baseMessageId;
-    }
+  if (!envelope.to || envelope.to.length === 0) {
+    logger.info("Skipping notification with no recipients", {
+      bandid,
+      notificationType,
+    });
+    return;
   }
-  await db.collection("mail").add(envelope);
+
+  const threadKey = extraKey ? `${notificationType}-${extraKey}` : undefined;
+  const mailDoc: MailDocument = {
+    bandId: bandid,
+    ...(threadKey ? { threadKey } : {}),
+    ...(followUp ? { followUp: true } : {}),
+    from: envelope.from,
+    to: envelope.to,
+    ...(envelope.headers ? { headers: envelope.headers } : {}),
+    message,
+  };
+  logger.info("Notify", bandid, notificationType, mailDoc.from, mailDoc.to);
+  await db.collection("mail").add(mailDoc);
 }
 
 ///
@@ -424,6 +423,16 @@ export const settingsChanged = onDocumentWritten(
     const logger = createLogger({ bandid, uid });
     logger.info("Settings changed");
     // TODO: Only update for this user once we're in a steady state.
+    await calculateNotifications(bandid);
+  }
+);
+
+export const bandSettingsChanged = onDocumentWritten(
+  "bands/{bandid}/admin/settings",
+  async (event) => {
+    const bandid = event.params.bandid;
+    const logger = createLogger({ bandid });
+    logger.info("Band settings changed");
     await calculateNotifications(bandid);
   }
 );
@@ -686,5 +695,18 @@ export const pollDeleted = onDocumentDeleted(
 //   .onRun(context => {
 //     functions.logger.info("Scheduled run");
 //   });
+
+export const sendMail = onDocumentCreated(
+  { document: "mail/{mailId}", retry: true },
+  async (event) => {
+    const snapshot = event.data;
+    if (!snapshot) return;
+    await processMailDocument(
+      db,
+      snapshot.ref,
+      snapshot.data() as MailDocument
+    );
+  }
+);
 
 export const api = onRequest(expressApp);
