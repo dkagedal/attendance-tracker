@@ -50,6 +50,10 @@ The database is structured as follows:
     - `display_name`: (string) The display name of the user requesting to join.
     - `url`: (string) The URL from which the join request was made.
     - `approved`: (boolean) Whether the request has been approved.
+  - `/bands/{bandId}/admin/settings`: Backend-only band settings (inaccessible to clients).
+    - `from_address`: (nullable, string) Optional custom `From` address (e.g., `"Band Name <band@kommer.app>"`) for outgoing band notification emails.
+  - `/bands/{bandId}/admin/notify`: Backend-only cached recipient envelopes per notification type (`new_event`, `new_join_request`, `new_member`), maintained automatically by backend triggers.
+  - `/bands/{bandId}/admin/email`: Optional backend-only per-band email transport override (inaccessible to clients); uses the same schema as `/config/email`.
   - `/bands/{bandId}/admin/nextcloud`: Backend-only Nextcloud integration settings for the band (inaccessible to clients).
     - `base_url`: (string) Base URL of the Nextcloud deployment.
     - `auth`: (optional, map) HTTP Basic Authentication credentials for Nextcloud OCS APIs.
@@ -62,6 +66,11 @@ The database is structured as follows:
       - `events`: (optional, map) Trigger-level toggles.
         - `event_created`: (optional, boolean) Defaults to `true`.
         - `event_updated`: (optional, boolean) Defaults to `true`.
+  - `/bands/{bandId}/mail_threads/{threadKey}`: Backend-only email threading state for follow-up notifications (inaccessible to clients).
+    - `rootMessageId`: (string) `Message-ID` assigned by the email provider for the first message in the thread.
+    - `lastMessageId`: (string) `Message-ID` of the most recent message in the thread.
+    - `references`: (array of strings) Ordered `Message-ID` chain used for `References` headers (capped at 20 entries).
+    - `updatedAt`: (timestamp) Last update time.
 - `/users/{uid}`: Represents a user account.
   - `bands`: (map) A map of band IDs to band information that the user is a member of.
     - `{bandId}`: (map)
@@ -72,3 +81,36 @@ The database is structured as follows:
     - `readonly`: (boolean) If true, this key can only be used for read operations (GET requests).
 - `/hosts/{hostname}`: Represents a custom hostname.
   - `band`: (string) ID of the band served at the root of this hostname.
+- `/config/email`: Backend-only deployment-level email delivery configuration (inaccessible to clients).
+  - `provider`: (optional, string) `"cloudflare"`, `"log"`, or `"disabled"` (defaults to `"log"` when omitted or when the document does not exist).
+  - `default_from`: (optional, string or `{ address: string, name?: string }`) Default `From` address when a band has no `from_address` configured.
+  - `cloudflare`: (optional, map) Credentials for Cloudflare Email Service REST API.
+    - `account_id`: (string) Cloudflare account ID.
+    - `api_token`: (string) Cloudflare API token with `Email Sending: Edit` permission.
+  - `redirect_to`: (optional, string or array of strings) Staging safeguard that reroutes all outgoing emails to the specified test address(es).
+  - `subject_prefix`: (optional, string) Staging safeguard prefix prepended to all outgoing email subjects (e.g., `"[STAGING] "`).
+- `/mail/{mailId}`: Backend-only outgoing email outbox processed by the `sendMail` Cloud Function (inaccessible to clients).
+  - `bandId`: (optional, string) Band associated with this notification.
+  - `threadKey`: (optional, string) Logical thread identifier (e.g., `new_event-{eventId}`).
+  - `followUp`: (optional, boolean) True when this email should thread onto an existing conversation.
+  - `from`: (nullable, string or `{ address: string, name?: string }`) Sender address override.
+  - `to`: (array of strings) Recipient email addresses.
+  - `cc`: (optional, array of strings) CC recipient email addresses.
+  - `bcc`: (optional, array of strings) BCC recipient email addresses.
+  - `replyTo`: (optional, string or `{ address: string, name?: string }`) Reply-To address.
+  - `headers`: (optional, map) Custom email headers.
+  - `message`: (map) Email content.
+    - `subject`: (string) Email subject line.
+    - `text`: (optional, string) Plain-text body.
+    - `html`: (optional, string) HTML body.
+  - `delivery`: (optional, map) Delivery status written by `sendMail`.
+    - `state`: (string) `"PROCESSING"`, `"SUCCESS"`, `"LOGGED"`, `"DISABLED"`, `"RETRY"`, or `"ERROR"`.
+    - `attempts`: (number) Number of delivery attempts.
+    - `provider`: (optional, string) Provider used for the attempt.
+    - `messageId`: (optional, string) Provider-assigned `Message-ID`.
+    - `delivered`: (optional, array of strings) Immediately delivered recipients.
+    - `queued`: (optional, array of strings) Recipients queued for delivery.
+    - `permanentBounces`: (optional, array of strings) Permanently bounced recipients.
+    - `suppressedRecipients`: (optional, array of strings) Recipients dropped due to suppression lists.
+    - `error`: (optional, string) Error message on retry or permanent failure.
+    - `updatedAt`: (timestamp) Last delivery status update time.

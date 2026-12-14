@@ -55,6 +55,5 @@
     "pubsub": {
       "port": 8085
     }
-  },
-  "extensions": {}
+  }
 }

@@ -55,14 +55,43 @@ Set the current project to work with, and pick an alias for it (e.g., `staging` 
 firebase use --add
 ```
 
-## Set up Email Extension
+## Set up Email Notifications
 
-This project uses the `firestore-send-email` extension to handle email delivery.
-To set this up for your project:
+Email notifications are delivered by the `sendMail` Cloud Function using [Cloudflare Email Service](https://developers.cloudflare.com/email-service/) and configured per deployment in Firestore (no Firebase Extension required).
 
-1. Go to the [Firebase Extensions Console](https://console.firebase.google.com/project/_/extensions).
-2. Install the **Trigger Email from Firestore** (`firestore-send-email`) extension.
-3. Configure it using your SMTP provider's details and set the appropriate mail collections (e.g. `mail`).
+Create a backend-only `/config/email` document in the target Firebase project's Firestore database:
+
+- **Production** (live sending via Cloudflare):
+
+  ```json
+  {
+    "provider": "cloudflare",
+    "default_from": "noreply@kommer.app",
+    "cloudflare": {
+      "account_id": "<your-cloudflare-account-id>",
+      "api_token": "<token-with-email-sending-edit>"
+    }
+  }
+  ```
+
+- **Staging** (safe redirect to a test address, or set `"provider": "log"` / `"disabled"`):
+
+  ```json
+  {
+    "provider": "cloudflare",
+    "default_from": "noreply@kommer.app",
+    "redirect_to": "you@example.com",
+    "subject_prefix": "[STAGING] ",
+    "cloudflare": {
+      "account_id": "<your-cloudflare-account-id>",
+      "api_token": "<token-with-email-sending-edit>"
+    }
+  }
+  ```
+
+- **Local emulator**: No `/config/email` document is needed—the function automatically defaults to `"provider": "log"` and records `delivery.state: "LOGGED"` on `/mail/{mailId}` documents.
+
+Bands can optionally customize their sender address via `/bands/{bandId}/admin/settings` (`from_address`) or override the deployment email transport via `/bands/{bandId}/admin/email`. See [`specs/0006-email-notifications.md`](specs/0006-email-notifications.md) for full details.
 
 ## Deployment
 
