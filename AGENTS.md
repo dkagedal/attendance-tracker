@@ -18,6 +18,8 @@ The backend is a set of Firebase Functions written in TypeScript.
 - **Runtime**: Node.js 22
 - **Language**: TypeScript
 - **Dependencies**: `firebase-admin`, `firebase-functions`
+- **Configuration & Integrations**: Prefer storing deployment-wide backend config in backend-only Firestore documents under `/config/*` (e.g. `/config/email`) and per-band config under `/bands/{bandId}/admin/*` (e.g. `settings`, `email`, `nextcloud`) rather than Cloud Secret Manager or `.env` files, so deployments stay self-contained in Firebase and band settings can be managed in-app. Keep secrets and admin config denied to client SDKs in `firestore.rules` unless explicitly exposed with validation.
+- **Email Notifications**: Handled by the self-managed `sendMail` trigger listening to `/mail/{mailId}` using Cloudflare Email Service's REST API (not Firebase Extensions). Check `specs/0006-email-notifications.md` before modifying email delivery or threading.
 - **Building**: The backend is built using `tsc`. The build command is `npm run build -w backend`.
 - **Testing**: The backend uses `eslint` for linting (`npm run lint -w backend`).
 - **Deployment**: Deployed as Firebase Functions (e.g. `npm run deploy-prod-api` or `firebase deploy --only functions`).
@@ -49,7 +51,8 @@ The project has automated testing for security rules and backend logic, as well 
 - **Testing**:
   - Tests are located in `packages/backend/test/`.
   - Testing framework: `mocha` with `@firebase/rules-unit-testing`.
-  - Execution: Run `npm test` from the root directory (which delegates to `npm run test -w backend`).
+  - Execution: Run `npm test` from the root directory (delegates to `npm run test -w backend`) when the Firestore emulator is already running on `127.0.0.1:8080`, or run a self-contained test pass with:
+    `npx firebase emulators:exec --only firestore --project demo-kommer "npm test"`
 - **Formatting**:
   - The project uses Prettier for formatting. You **MUST** always run `npm run fmt` from the top-level directory before committing any changes.
 - **Linting**:
