@@ -18,7 +18,7 @@ export class AttendanceProgressBar extends LitElement {
   static styles = css`
     :host {
       display: flex;
-      background-color: #eeeeee; /* Light grey for empty space */
+      background-color: var(--app-color-track-bg);
       border-radius: var(--app-radius-full);
       overflow: hidden;
       border: 1px solid var(--app-color-border);
@@ -30,15 +30,23 @@ export class AttendanceProgressBar extends LitElement {
     }
 
     .progress-fill.yes {
-      background-color: var(--app-color-green-400);
+      background-color: var(--app-color-progress-yes);
     }
 
     .progress-fill.no {
-      background-color: var(--app-color-red-400);
+      background-color: var(--app-color-progress-no);
     }
 
     .progress-fill.sub {
-      background-color: var(--app-color-amber-400);
+      background-color: var(--app-color-progress-sub);
+    }
+
+    @media (forced-colors: active) {
+      :host {
+        forced-color-adjust: none;
+        background-color: Canvas;
+        border-color: CanvasText;
+      }
     }
   `;
 

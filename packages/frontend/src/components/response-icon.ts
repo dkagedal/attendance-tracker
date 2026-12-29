@@ -19,17 +19,16 @@ export class ResponseIcon extends LitElement {
     }
 
     .icon.yes {
-      color: var(--app-color-green-600);
+      color: var(--response-icon-color, var(--app-color-success-icon));
     }
     .icon.no {
-      color: var(--app-color-red-600);
+      color: var(--response-icon-color, var(--app-color-danger-icon));
     }
     .icon.sub {
-      color: var(--app-color-amber-600);
+      color: var(--response-icon-color, var(--app-color-warning-icon));
     }
     .icon.na {
-      color: var(--app-color-text-secondary);
-      opacity: 0.5;
+      color: var(--response-icon-color, var(--app-color-icon-muted));
     }
   `;
 

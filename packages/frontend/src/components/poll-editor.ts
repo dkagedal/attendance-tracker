@@ -269,7 +269,7 @@ export class PollEditor extends LitElement {
     }
 
     .error-msg {
-      color: var(--app-color-red-600);
+      color: var(--app-color-danger-text);
       font-size: var(--app-font-size-sm);
       margin-top: var(--app-spacing-sm);
     }

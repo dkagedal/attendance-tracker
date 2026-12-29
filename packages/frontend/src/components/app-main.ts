@@ -440,6 +440,7 @@ export class AppMain extends LitElement {
   static styles = css`
     :host {
       --header-height: 64px;
+      --header-action-focus: var(--app-color-header-text);
       display: block;
       box-sizing: border-box;
     }
@@ -452,8 +453,9 @@ export class AppMain extends LitElement {
 
     .app-header {
       height: var(--header-height);
-      background: var(--app-color-primary-700);
-      color: white;
+      background: var(--app-color-header-bg);
+      color: var(--app-color-header-text);
+      border-bottom: 1px solid var(--app-color-header-border);
       display: flex;
       align-items: center;
       padding: 0 var(--app-spacing-md);
@@ -463,6 +465,12 @@ export class AppMain extends LitElement {
       left: 0;
       width: 100%;
       z-index: 100;
+    }
+
+    .header-action {
+      color: var(--app-color-header-text);
+      --app-color-hover: rgb(255 255 255 / 0.15);
+      --app-color-focus: var(--header-action-focus);
     }
 
     .app-title {
@@ -497,28 +505,35 @@ export class AppMain extends LitElement {
     .drawer-item {
       padding: var(--app-spacing-sm) var(--app-spacing-md);
       cursor: pointer;
+      border: 1px solid transparent;
       border-radius: var(--app-radius-sm);
       margin-bottom: var(--app-spacing-xs);
     }
 
     .drawer-item:hover {
-      background-color: var(--app-color-background);
+      background-color: var(--app-color-surface-hover);
+    }
+
+    .drawer-item:focus-visible {
+      outline: 2px solid var(--app-color-focus);
+      outline-offset: -2px;
     }
 
     .drawer-item.selected {
-      background-color: var(--app-color-primary-200);
-      color: var(--app-color-primary-900);
+      background-color: var(--app-color-primary-surface);
+      color: var(--app-color-primary-text);
+      border-color: var(--app-color-primary-border);
       font-weight: var(--app-font-weight-medium);
     }
 
     .errormsg {
       display: block;
-      color: black;
+      color: var(--app-color-danger-text);
       font-weight: 700;
     }
 
     .errordetail {
-      color: #444;
+      color: var(--app-color-text-secondary);
       font-family: monospace;
     }
 
@@ -534,7 +549,7 @@ export class AppMain extends LitElement {
 
     .mode-tab {
       flex: 1;
-      border: none;
+      border: 1px solid transparent;
       background: transparent;
       padding: var(--app-spacing-xs) var(--app-spacing-sm);
       border-radius: var(--app-radius-sm);
@@ -546,10 +561,65 @@ export class AppMain extends LitElement {
       transition: background-color 0.15s, color 0.15s;
     }
 
+    .mode-tab:focus-visible {
+      outline: 2px solid var(--app-color-focus);
+      outline-offset: -2px;
+    }
+
     .mode-tab.active {
       background: var(--app-color-surface);
-      color: var(--app-color-primary-700);
+      color: var(--app-color-primary);
+      border-color: var(--app-color-border);
       box-shadow: var(--app-shadow-sm);
+    }
+
+    .loading-bar {
+      position: fixed;
+      top: var(--header-height);
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: linear-gradient(
+        90deg,
+        var(--app-color-primary) 0%,
+        var(--app-color-secondary) 100%
+      );
+      animation: loading 1s infinite;
+    }
+
+    @keyframes loading {
+      0% {
+        transform: translateX(-100%);
+      }
+      100% {
+        transform: translateX(100%);
+      }
+    }
+
+    a {
+      color: var(--app-color-primary);
+    }
+
+    a:focus-visible {
+      outline: 2px solid var(--app-color-focus);
+      outline-offset: 2px;
+    }
+
+    @media (forced-colors: active) {
+      :host {
+        --header-action-focus: Highlight;
+      }
+
+      .drawer-item.selected,
+      .mode-tab.active {
+        background-color: Highlight;
+        color: HighlightText;
+        border-color: Highlight;
+      }
+
+      .loading-bar {
+        background: Highlight;
+      }
     }
   `;
 
@@ -625,7 +695,7 @@ export class AppMain extends LitElement {
       <app-menu
         id="profile-menu"
         icon="account_circle"
-        triggerStyle="color: white;"
+        triggerStyle="color: var(--app-color-header-text); --app-color-hover: rgb(255 255 255 / 0.15); --app-color-focus: var(--header-action-focus);"
       >
         <div class="menu-item" style="cursor: default;">
           <div style="display: flex; flex-direction: column;">
@@ -774,21 +844,7 @@ export class AppMain extends LitElement {
 
   renderProgress() {
     if (this.isLoading() || this.loadingSchedule) {
-      return html`
-        <div
-          style="position: fixed; top: var(--header-height); left: 0; width: 100%; height: 4px; background: linear-gradient(90deg, var(--app-color-primary) 0%, var(--app-color-secondary) 100%); animation: loading 1s infinite;"
-        ></div>
-        <style>
-          @keyframes loading {
-            0% {
-              transform: translateX(-100%);
-            }
-            100% {
-              transform: translateX(100%);
-            }
-          }
-        </style>
-      `;
+      return html`<div class="loading-bar"></div>`;
     }
     return "";
   }
@@ -840,7 +896,7 @@ export class AppMain extends LitElement {
               style="width: 100px; height: 100px; margin-bottom: 1rem; border-radius: 20px; box-shadow: var(--app-shadow-md);"
             />
             <h1
-              style="margin: 0 0 0.5rem 0; color: var(--app-color-primary-700); font-size: 2.5rem;"
+              style="margin: 0 0 0.5rem 0; color: var(--app-color-primary); font-size: 2.5rem;"
             >
               Kommer
             </h1>
@@ -1024,9 +1080,9 @@ export class AppMain extends LitElement {
         : html`
             <div class="app-header">
               <app-button
+                class="header-action"
                 variant="icon"
                 icon="menu"
-                style="color: white;"
                 @click=${() => {
                   this.drawer.open = true;
                 }}

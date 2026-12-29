@@ -276,6 +276,7 @@ export class BandOverview extends LitElement {
     }
     .card {
       background: var(--app-color-surface);
+      border: 1px solid var(--app-color-border);
       border-radius: var(--app-radius-lg);
       padding: var(--app-spacing-lg);
       box-shadow: var(--app-shadow-sm);
@@ -291,6 +292,7 @@ export class BandOverview extends LitElement {
       width: 64px;
       height: 64px;
       border-radius: var(--app-radius-md);
+      border: 1px solid var(--app-color-border);
       object-fit: cover;
       background: var(--app-color-background);
       display: flex;
@@ -325,6 +327,7 @@ export class BandOverview extends LitElement {
     }
     .section-group {
       background: var(--app-color-background);
+      border: 1px solid var(--app-color-border);
       border-radius: var(--app-radius-lg);
       padding: var(--app-spacing-md);
       min-height: 100px;
@@ -334,7 +337,7 @@ export class BandOverview extends LitElement {
       justify-content: space-between;
       align-items: center;
       margin-bottom: var(--app-spacing-sm);
-      color: var(--app-color-text-primary);
+      color: var(--app-color-text);
       font-weight: var(--app-font-weight-bold);
       font-size: var(--app-font-size-lg);
     }
@@ -349,6 +352,7 @@ export class BandOverview extends LitElement {
       align-items: center;
       padding: var(--app-spacing-sm);
       background: var(--app-color-surface);
+      border: 1px solid var(--app-color-border);
       border-radius: var(--app-radius-md);
       justify-content: space-between;
       box-shadow: var(--app-shadow-sm);
@@ -367,6 +371,17 @@ export class BandOverview extends LitElement {
       align-items: center;
       gap: var(--app-spacing-sm);
       width: 100%;
+    }
+    .logo-edit-popup {
+      position: absolute;
+      width: 250px;
+      left: 0;
+      z-index: 10;
+      background: var(--app-color-surface);
+      border: 1px solid var(--app-color-border);
+      border-radius: var(--app-radius-md);
+      padding: 4px;
+      box-shadow: var(--app-shadow-sm);
     }
     .section-editor-row {
       display: flex;
@@ -428,10 +443,7 @@ export class BandOverview extends LitElement {
           >
             ${this.editingBandLogo
               ? html`
-                  <div
-                    class="edit-row"
-                    style="position: absolute; width: 250px; left: 0; z-index: 10; background: white; padding: 4px; box-shadow: var(--app-shadow-sm);"
-                  >
+                  <div class="edit-row logo-edit-popup">
                     <app-input
                       style="flex: 1; min-width: 0;"
                       value=${this.editBandLogoValue}
@@ -469,7 +481,7 @@ export class BandOverview extends LitElement {
             ${this.isAdmin() && !this.editingBandLogo
               ? html`
                   <div
-                    style="position: absolute; bottom: 0; right: 0; background: rgba(0,0,0,0.5); color: white; border-top-left-radius: 4px; padding: 2px;"
+                    style="position: absolute; bottom: 0; right: 0; background: rgba(0,0,0,0.65); color: white; border-top-left-radius: 4px; padding: 2px;"
                   >
                     <app-icon icon="edit" style="font-size: 14px;"></app-icon>
                   </div>

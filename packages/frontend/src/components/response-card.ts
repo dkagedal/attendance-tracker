@@ -36,7 +36,7 @@ export class ResponseCard extends LitElement {
     :host {
       display: block;
       &:hover {
-        background-color: var(--app-color-surface-hover, rgba(0, 0, 0, 0.05));
+        background-color: var(--app-color-surface-hover);
       }
     }
 
@@ -52,6 +52,10 @@ export class ResponseCard extends LitElement {
       flex-wrap: wrap;
     }
 
+    .response-buttons app-button[variant="primary"] response-icon {
+      --response-icon-color: currentColor;
+    }
+
     .container {
       padding: var(--app-spacing-sm);
     }
@@ -64,6 +68,10 @@ export class ResponseCard extends LitElement {
       padding: var(--app-spacing-sm);
       border-radius: var(--app-radius-md);
       transition: background-color 0.2s;
+    }
+
+    .view-container:hover {
+      background-color: var(--app-color-hover);
     }
 
     .response-icon {

@@ -35,7 +35,8 @@ export class AppSwitch extends LitElement {
       left: 0;
       right: 0;
       bottom: 0;
-      background-color: var(--app-color-border);
+      background-color: var(--app-color-switch-track);
+      border: 1px solid var(--app-color-border-strong);
       transition: 0.2s;
       border-radius: 24px;
     }
@@ -45,28 +46,60 @@ export class AppSwitch extends LitElement {
       content: "";
       height: 18px;
       width: 18px;
-      left: 3px;
-      bottom: 3px;
-      background-color: white;
+      left: 2px;
+      bottom: 2px;
+      background-color: var(--app-color-switch-thumb);
       transition: 0.4s;
       border-radius: 50%;
     }
 
     input:checked + .slider {
-      background-color: var(--app-color-primary-700);
+      background-color: var(--app-color-primary-bg);
+      border-color: var(--app-color-primary-bg);
     }
 
-    input:focus + .slider {
-      box-shadow: 0 0 1px var(--app-color-primary-700);
+    input:focus-visible + .slider {
+      outline: 2px solid var(--app-color-focus);
+      outline-offset: 2px;
     }
 
     input:checked + .slider:before {
       transform: translateX(16px);
+      background-color: var(--app-color-primary-on-bg);
     }
 
     input:disabled + .slider {
-      background-color: var(--app-color-background);
+      background-color: var(--app-color-switch-track);
+      border-color: var(--app-color-border-strong);
+      opacity: 0.45;
       cursor: not-allowed;
+    }
+
+    @media (forced-colors: active) {
+      .slider {
+        border-color: ButtonText;
+      }
+
+      .slider:before {
+        background-color: ButtonText;
+      }
+
+      input:checked + .slider {
+        background-color: Highlight;
+        border-color: Highlight;
+      }
+
+      input:checked + .slider:before {
+        background-color: HighlightText;
+      }
+
+      input:disabled + .slider {
+        border-color: GrayText;
+      }
+
+      input:disabled + .slider:before {
+        background-color: GrayText;
+      }
     }
   `;
 

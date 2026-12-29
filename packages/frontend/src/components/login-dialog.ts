@@ -50,7 +50,7 @@ export class LoginDialog extends LitElement {
     }
 
     .error {
-      color: #660000;
+      color: var(--app-color-danger-text);
     }
   `;
 
