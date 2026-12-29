@@ -16,7 +16,7 @@ import {
 } from "firebase-functions/v2/firestore";
 import * as logger from "firebase-functions/logger";
 import { initializeApp } from "firebase-admin/app";
-// import { getAuth, } from 'firebase-admin/auth';
+import { getAuth } from "firebase-admin/auth";
 import {
   getFirestore,
   DocumentReference,
@@ -27,7 +27,6 @@ import {
 
 // v1 stuff below.
 import * as functions from "firebase-functions/v1";
-import * as admin from "firebase-admin";
 import {
   changedEventHtml,
   changedEventText,
@@ -276,7 +275,7 @@ export const joinRequestCreated = onDocumentCreated(
     }
     // Otherwise, notify admins.
     const band = await getBand(bandId);
-    const user = await admin.auth().getUser(uid);
+    const user = await getAuth().getUser(uid);
     await notify(
       bandId,
       "new_join_request",
@@ -307,7 +306,7 @@ export const memberCreated = onDocumentCreated(
       return;
     }
     const band = await getBand(bandId);
-    const authUser = await admin.auth().getUser(uid);
+    const authUser = await getAuth().getUser(uid);
 
     // Update /users/{uid} field "bands".
     const userDocRef = db.collection("users").doc(uid);

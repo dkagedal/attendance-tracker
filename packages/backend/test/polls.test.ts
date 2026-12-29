@@ -2,7 +2,7 @@ process.env.FIRESTORE_EMULATOR_HOST =
   process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8080";
 
 import * as assert from "assert";
-import * as admin from "firebase-admin";
+import { getApps, initializeApp } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import { describe, it, beforeEach } from "mocha";
 import { deletePollCandidates, resolvePoll } from "../src/index";
@@ -146,8 +146,8 @@ describe("Date voting polls", () => {
     const bandId = "poll-test-band";
 
     beforeEach(async () => {
-      if (admin.apps.length === 0) {
-        admin.initializeApp();
+      if (getApps().length === 0) {
+        initializeApp();
       }
       await db.recursiveDelete(db.collection("bands").doc(bandId));
       await db

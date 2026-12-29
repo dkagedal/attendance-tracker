@@ -1,14 +1,15 @@
-const admin = require('firebase-admin');
+const { initializeApp } = require('firebase-admin/app');
+const { getFirestore } = require('firebase-admin/firestore');
 
 process.env.FIRESTORE_EMULATOR_HOST = 'localhost:8080';
 process.env.FIREBASE_AUTH_EMULATOR_HOST = 'localhost:9099';
 process.env.GCLOUD_PROJECT = 'demo-project';
 
-admin.initializeApp({
+initializeApp({
     projectId: 'demo-project',
 });
 
-const db = admin.firestore();
+const db = getFirestore();
 
 async function seed() {
     const bandId = 'test';

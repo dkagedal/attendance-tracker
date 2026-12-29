@@ -3,7 +3,7 @@ process.env.FIRESTORE_EMULATOR_HOST =
 
 import * as assert from "assert";
 /// <reference path="../src/types.ts" />
-import * as admin from "firebase-admin";
+import { Firestore, getFirestore } from "firebase-admin/firestore";
 import * as fft from "firebase-functions-test";
 
 const testEnv = fft({ projectId: "demo-test" });
@@ -11,10 +11,10 @@ const testEnv = fft({ projectId: "demo-test" });
 import { calculateNotifications } from "../src/index";
 
 describe("calculateNotifications", () => {
-  let db: admin.firestore.Firestore;
+  let db: Firestore;
 
   before(async () => {
-    db = admin.firestore();
+    db = getFirestore();
   });
 
   beforeEach(async () => {

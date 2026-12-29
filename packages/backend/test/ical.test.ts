@@ -4,8 +4,8 @@ process.env.FIRESTORE_EMULATOR_HOST =
 import * as assert from "assert";
 import * as http from "http";
 import { AddressInfo } from "net";
-import * as admin from "firebase-admin";
-import { getFirestore } from "firebase-admin/firestore";
+import { getApps, initializeApp } from "firebase-admin/app";
+import { getFirestore, Timestamp } from "firebase-admin/firestore";
 import {
   decodeCalendarToken,
   encodeCalendarToken,
@@ -246,8 +246,8 @@ describe("Calendar HTTP endpoint (emulator integration)", () => {
   let baseUrl: string;
 
   before(async () => {
-    if (admin.apps.length === 0) {
-      admin.initializeApp({ projectId: "demo-test" });
+    if (getApps().length === 0) {
+      initializeApp({ projectId: "demo-test" });
     }
     server = http.createServer(expressApp);
     await new Promise<void>((resolve) =>
@@ -282,7 +282,7 @@ describe("Calendar HTTP endpoint (emulator integration)", () => {
       .doc("calendar")
       .set({
         secret,
-        createdAt: admin.firestore.Timestamp.now(),
+        createdAt: Timestamp.now(),
       });
 
     // Future event where Alice says "no" and Bob says "yes"
@@ -393,7 +393,7 @@ describe("Calendar HTTP endpoint (emulator integration)", () => {
       .doc("calendar")
       .set({
         secret: "999999999999999999999999999999999999999999999999",
-        createdAt: admin.firestore.Timestamp.now(),
+        createdAt: Timestamp.now(),
       });
     const rotatedOldRes = await fetch(`${baseUrl}/_/calendar/${encoded}.ics`);
     assert.strictEqual(rotatedOldRes.status, 401);
@@ -416,7 +416,7 @@ describe("Calendar HTTP endpoint (emulator integration)", () => {
       .doc("calendar")
       .set({
         secret,
-        createdAt: admin.firestore.Timestamp.now(),
+        createdAt: Timestamp.now(),
       });
     await bandRef.collection("members").doc(uid).delete();
     const removedMemberRes = await fetch(

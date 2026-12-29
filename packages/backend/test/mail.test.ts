@@ -2,8 +2,8 @@ process.env.FIRESTORE_EMULATOR_HOST =
   process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8080";
 
 import * as assert from "assert";
-import * as admin from "firebase-admin";
-import { getFirestore } from "firebase-admin/firestore";
+import { getApps, initializeApp } from "firebase-admin/app";
+import { Firestore, getFirestore } from "firebase-admin/firestore";
 import { before, beforeEach, describe, it } from "mocha";
 import {
   chunkRecipients,
@@ -384,11 +384,11 @@ describe("Mail delivery module", () => {
   });
 
   describe("processMailDocument (Firestore integration)", () => {
-    let db: admin.firestore.Firestore;
+    let db: Firestore;
 
     before(() => {
-      if (admin.apps.length === 0) {
-        admin.initializeApp({ projectId: "demo-test" });
+      if (getApps().length === 0) {
+        initializeApp({ projectId: "demo-test" });
       }
       db = getFirestore();
     });
