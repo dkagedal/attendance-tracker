@@ -266,6 +266,7 @@ export class CalendarSubscription extends LitElement {
 
     .card {
       background: var(--app-color-surface);
+      border: 1px solid var(--app-color-border);
       border-radius: var(--app-radius-lg);
       padding: var(--app-spacing-lg);
       box-shadow: var(--app-shadow-sm);
@@ -291,8 +292,9 @@ export class CalendarSubscription extends LitElement {
     }
 
     .error-msg {
-      color: var(--app-color-red-700);
-      background: var(--app-color-red-100);
+      color: var(--app-color-danger-text);
+      background: var(--app-color-danger-surface);
+      border: 1px solid var(--app-color-danger-border);
       padding: var(--app-spacing-sm) var(--app-spacing-md);
       border-radius: var(--app-radius-md);
       font-size: var(--app-font-size-sm);
@@ -336,11 +338,11 @@ export class CalendarSubscription extends LitElement {
     }
 
     .copy-btn:hover {
-      background-color: rgba(0, 0, 0, 0.06);
+      background-color: var(--app-color-hover);
     }
 
     .copy-btn:focus-visible {
-      outline: 2px solid var(--app-color-primary-600);
+      outline: 2px solid var(--app-color-focus);
       outline-offset: 2px;
     }
 
@@ -371,31 +373,33 @@ export class CalendarSubscription extends LitElement {
     }
 
     .action-link:focus-visible {
-      outline: 2px solid var(--app-color-primary-600);
+      outline: 2px solid var(--app-color-focus);
       outline-offset: 2px;
     }
 
     .action-link.primary {
-      background: var(--app-color-primary-600);
-      color: white;
+      background: var(--app-color-primary-bg);
+      color: var(--app-color-primary-on-bg);
+      border: 1px solid transparent;
     }
 
     .action-link.primary:hover {
-      background: var(--app-color-primary-400);
+      background: var(--app-color-primary-bg-hover);
     }
 
     .action-link.secondary {
-      background: white;
+      background: var(--app-color-surface);
       color: var(--app-color-text);
-      border: 1px solid var(--app-color-border);
+      border: 1px solid var(--app-color-border-strong);
     }
 
     .action-link.secondary:hover {
-      background: var(--app-color-background);
+      background: var(--app-color-surface-hover);
     }
 
     .info-box {
       background: var(--app-color-background);
+      border: 1px solid var(--app-color-border);
       border-radius: var(--app-radius-md);
       padding: var(--app-spacing-md);
       font-size: var(--app-font-size-sm);

@@ -41,7 +41,7 @@ export class AppButton extends LitElement {
     }
 
     button:focus-visible {
-      outline: 2px solid var(--app-color-primary-600);
+      outline: 2px solid var(--app-color-focus);
       outline-offset: 2px;
     }
 
@@ -52,31 +52,32 @@ export class AppButton extends LitElement {
 
     /* Primary */
     button.primary {
-      background: var(--app-color-primary-600);
-      color: white;
+      background: var(--app-color-primary-bg);
+      color: var(--app-color-primary-on-bg);
+      border: 1px solid transparent;
     }
     button.primary:hover:not(:disabled) {
-      background-color: var(--app-color-primary-400);
+      background-color: var(--app-color-primary-bg-hover);
     }
 
     /* Secondary */
     button.secondary {
-      background-color: white;
+      background-color: var(--app-color-surface);
       color: var(--app-color-text);
-      border: 1px solid var(--app-color-border);
+      border: 1px solid var(--app-color-border-strong);
     }
     button.secondary:hover:not(:disabled) {
-      background-color: var(--app-color-background);
+      background-color: var(--app-color-surface-hover);
     }
 
     /* Text */
     button.text {
       background-color: transparent;
-      color: var(--app-color-primary-700);
+      color: var(--app-color-primary);
       padding: var(--app-spacing-sm);
     }
     button.text:hover:not(:disabled) {
-      background-color: rgba(37, 99, 235, 0.1); /* Primary with opacity */
+      background-color: var(--app-color-primary-hover);
     }
 
     /* Icon */
@@ -87,8 +88,7 @@ export class AppButton extends LitElement {
       border-radius: var(--app-radius-full);
     }
     button.icon:hover:not(:disabled) {
-      background-color: rgba(0, 0, 0, 0.05);
-      /* color: var(--app-color-text); */
+      background-color: var(--app-color-hover);
     }
 
     .material-icons {

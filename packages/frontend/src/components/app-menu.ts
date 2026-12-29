@@ -30,7 +30,7 @@ export class AppMenu extends LitElement {
 
     .menu-popover {
       margin: 0;
-      border: none;
+      border: 1px solid var(--app-color-border);
       inset: auto;
       padding: var(--app-spacing-xs) 0;
       background: var(--app-color-surface);
@@ -82,7 +82,12 @@ export class AppMenu extends LitElement {
     }
 
     ::slotted(.menu-item:hover) {
-      background-color: var(--app-color-background);
+      background-color: var(--app-color-surface-hover);
+    }
+
+    ::slotted(.menu-item:focus-visible) {
+      outline: 2px solid var(--app-color-focus);
+      outline-offset: -2px;
     }
 
     ::slotted(.menu-divider) {
@@ -92,12 +97,12 @@ export class AppMenu extends LitElement {
     }
 
     ::slotted(.menu-item.delete) {
-      background-color: var(--app-color-red-700) !important;
-      color: white !important;
+      background-color: var(--app-color-danger-bg) !important;
+      color: var(--app-color-danger-on-bg) !important;
     }
 
     ::slotted(.menu-item.delete:hover) {
-      background-color: var(--app-color-red-800) !important;
+      background-color: var(--app-color-danger-bg-hover) !important;
     }
   `;
 

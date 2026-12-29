@@ -9,13 +9,14 @@ export class AppToast extends LitElement {
   static styles = css`
     :host {
       display: flex;
-      background: var(--app-color-amber-100);
+      background: var(--app-color-warning-surface);
+      color: var(--app-color-text);
       border-radius: var(--app-radius-lg);
       box-shadow: var(--app-shadow-sm);
       padding: var(--app-spacing-md);
       margin-bottom: var(--app-spacing-md);
       transition: box-shadow 0.2s ease-in-out, transform 0.2s ease-in-out;
-      border: 1px solid var(--app-color-border);
+      border: 1px solid var(--app-color-warning-border);
       align-items: center;
       justify-content: space-between;
       gap: var(--app-spacing-md);
@@ -33,8 +34,9 @@ export class AppToast extends LitElement {
     }
 
     :host([error]) {
-      background: var(--app-color-red-100);
-      border-color: var(--app-color-red-300);
+      background: var(--app-color-danger-surface);
+      color: var(--app-color-danger-text);
+      border-color: var(--app-color-danger-border);
       flex-direction: column;
       justify-content: center;
       text-align: center;

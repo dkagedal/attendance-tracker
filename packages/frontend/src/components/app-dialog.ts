@@ -23,7 +23,7 @@ export class AppDialog extends LitElement {
     }
 
     dialog {
-      border: none;
+      border: 1px solid var(--app-color-border);
       padding: 0;
       background-color: var(--app-color-surface);
       border-radius: var(--app-radius-lg);
@@ -61,7 +61,7 @@ export class AppDialog extends LitElement {
     }
 
     dialog[open]::backdrop {
-      background-color: rgba(0, 0, 0, 0.5);
+      background-color: var(--app-color-backdrop);
     }
 
     @starting-style {

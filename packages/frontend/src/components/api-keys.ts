@@ -137,6 +137,7 @@ export class ApiKeys extends LitElement {
     }
     .key-card {
       background: var(--app-color-surface);
+      border: 1px solid var(--app-color-border);
       border-radius: var(--app-radius-md);
       padding: var(--app-spacing-md);
       box-shadow: var(--app-shadow-sm);
@@ -157,26 +158,35 @@ export class ApiKeys extends LitElement {
       font-size: 0.8em;
       padding: 2px 6px;
       border-radius: 4px;
-      background: #eee;
-      color: #555;
+      background: var(--app-color-badge-muted-bg);
+      color: var(--app-color-badge-muted-text);
+      border: 1px solid transparent;
     }
     .key-badge.readonly {
-      background: #e3f2fd;
-      color: #1976d2;
+      background: var(--app-color-primary-surface);
+      color: var(--app-color-primary-text);
+      border-color: var(--app-color-primary-border);
     }
     .key-badge.readwrite {
-      background: #ffebee;
-      color: #c62828;
+      background: var(--app-color-danger-surface);
+      color: var(--app-color-danger-text);
+      border-color: var(--app-color-danger-border);
     }
     .key-token-container {
       display: flex;
       align-items: center;
       gap: var(--app-spacing-sm);
       background: var(--app-color-background);
+      color: var(--app-color-text);
+      border: 1px solid var(--app-color-border);
       padding: var(--app-spacing-sm);
       border-radius: var(--app-radius-sm);
       font-family: monospace;
       word-break: break-all;
+    }
+    .delete-btn {
+      color: var(--app-color-danger-text);
+      margin-left: auto;
     }
     .form-group {
       display: flex;
@@ -189,8 +199,19 @@ export class ApiKeys extends LitElement {
     }
     .form-group input[type="text"] {
       padding: 8px;
-      border: 1px solid var(--app-color-border);
+      background-color: var(--app-color-surface);
+      color: var(--app-color-text);
+      border: 1px solid var(--app-color-border-strong);
       border-radius: 4px;
+    }
+    .form-group input[type="text"]::placeholder {
+      color: var(--app-color-placeholder);
+      opacity: 1;
+    }
+    .form-group input[type="text"]:focus-visible {
+      border-color: var(--app-color-focus);
+      outline: 2px solid var(--app-color-focus);
+      outline-offset: 1px;
     }
     .checkbox-group {
       display: flex;
@@ -198,8 +219,9 @@ export class ApiKeys extends LitElement {
       gap: 8px;
     }
     .new-key-alert {
-      background: #e8f5e9;
-      border: 1px solid #4caf50;
+      background: var(--app-color-success-surface);
+      color: var(--app-color-success-text);
+      border: 1px solid var(--app-color-success-border);
       padding: var(--app-spacing-md);
       border-radius: var(--app-radius-md);
       margin-bottom: var(--app-spacing-md);
@@ -280,10 +302,10 @@ export class ApiKeys extends LitElement {
                   @click=${() => this.copyToken(key.id)}
                 ></app-button>
                 <app-button
+                  class="delete-btn"
                   variant="icon"
                   icon="delete"
                   title="Ta bort"
-                  style="color: #c62828; margin-left: auto;"
                   @click=${() => (this.deletingKeyId = key.id)}
                 ></app-button>
               </div>

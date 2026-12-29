@@ -4,27 +4,29 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f172a" media="(prefers-color-scheme: dark)">
   <title>Integritetspolicy - Kommer</title>
   <link rel="icon" href="images/logo-512x512.png">
   <link href="https://fonts.googleapis.com/css?family=Roboto:300,400,500" rel="stylesheet">
+  <link href="styles/theme.css" rel="stylesheet">
   <style>
     body {
-      font-family: 'Roboto', sans-serif;
       line-height: 1.6;
-      color: #333;
       max-width: 800px;
       margin: 0 auto;
       padding: 2rem;
-      background-color: #f8f9fa;
     }
     h1, h2, h3 {
-      color: #1a73e8;
+      color: var(--app-color-primary);
     }
     .container {
-      background: white;
+      background: var(--app-color-surface);
+      border: 1px solid var(--app-color-border);
       padding: 2rem;
-      border-radius: 8px;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      border-radius: var(--app-radius-md);
+      box-shadow: var(--app-shadow-sm);
     }
     ul {
       margin-top: 0;

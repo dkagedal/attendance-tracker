@@ -56,16 +56,29 @@ export class AppInput extends LitElement {
       font-size: var(--app-font-size-base);
       color: var(--app-color-text);
       background-color: var(--app-color-surface);
-      border: 1px solid var(--app-color-border);
+      border: 1px solid var(--app-color-border-strong);
       border-radius: var(--app-radius-md);
-      outline: none;
+      outline: 2px solid transparent;
+      outline-offset: 1px;
       transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input::placeholder,
+    textarea::placeholder {
+      color: var(--app-color-placeholder);
+      opacity: 1;
     }
 
     input:focus,
     textarea:focus {
-      border-color: var(--app-color-primary);
-      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1);
+      border-color: var(--app-color-focus);
+      box-shadow: 0 0 0 3px var(--app-color-focus-ring);
+    }
+
+    input:focus-visible,
+    textarea:focus-visible {
+      outline: 2px solid var(--app-color-focus);
+      outline-offset: 1px;
     }
 
     input:disabled,
@@ -77,13 +90,13 @@ export class AppInput extends LitElement {
 
     .error-message {
       font-size: var(--app-font-size-sm);
-      color: var(--app-color-red-500);
+      color: var(--app-color-danger-text);
       margin-top: var(--app-spacing-xs);
     }
 
     :host([invalid]) input,
     :host([invalid]) textarea {
-      border-color: var(--app-color-red-500);
+      border-color: var(--app-color-danger-border);
     }
   `;
 

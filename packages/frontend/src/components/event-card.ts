@@ -350,14 +350,15 @@ export class EventCard extends LitElement {
 
     .badge.action {
       background-color: transparent;
-      color: var(--app-color-red-600);
-      border: 1px solid var(--app-color-red-600);
+      color: var(--app-color-danger-text);
+      border: 1px solid var(--app-color-danger-border);
       box-shadow: none;
     }
 
     .badge.cancelled {
-      background-color: var(--app-color-text-secondary);
-      color: white;
+      background-color: var(--app-color-badge-neutral-bg);
+      color: var(--app-color-badge-neutral-text);
+      border: 1px solid transparent;
     }
 
     :host([cancelled]) {
@@ -410,6 +411,15 @@ export class EventCard extends LitElement {
       grid-column: 2;
     }
 
+    a {
+      color: var(--app-color-primary);
+    }
+
+    a:focus-visible {
+      outline: 2px solid var(--app-color-focus);
+      outline-offset: 2px;
+    }
+
     :host(:not([selected])) a {
       pointer-events: none;
       cursor: default;
@@ -458,8 +468,9 @@ export class EventCard extends LitElement {
     }
 
     .footer response-card {
-      background: var(--app-color-amber-100);
+      background: var(--app-color-warning-surface);
       padding: 0 var(--app-spacing-md);
+      border-top: 1px solid var(--app-color-border);
     }
 
     .closer {
@@ -468,11 +479,13 @@ export class EventCard extends LitElement {
       cursor: pointer;
       align-items: center;
       justify-content: center;
-      color: var(--app-color-primary-700);
+      color: var(--app-color-primary);
+      border-top: 1px solid var(--app-color-border);
     }
 
     .closer:hover {
-      background-color: var(--app-color-primary-100);
+      background-color: var(--app-color-primary-surface);
+      color: var(--app-color-primary-text);
     }
 
     .closer app-icon {

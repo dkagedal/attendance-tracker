@@ -272,10 +272,10 @@ export class PollCard extends LitElement {
 
       display: block;
       box-sizing: border-box;
-      background-color: var(--app-color-amber-100);
+      background-color: var(--app-color-warning-surface);
       border-radius: var(--app-radius-lg);
       box-shadow: var(--app-shadow-sm);
-      border: 2px dashed var(--app-color-amber-400);
+      border: 2px dashed var(--app-color-warning-border);
       padding: var(--app-spacing-md);
       height: 8em;
       transition: height var(--transition-time) ease,
@@ -358,17 +358,17 @@ export class PollCard extends LitElement {
       position: relative;
       z-index: 3;
       background-color: var(--app-color-surface);
-      border-color: var(--app-color-amber-400);
-      --date-box-month-color: var(--app-color-amber-800);
-      box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+      border-color: var(--app-color-warning-border);
+      --date-box-month-color: var(--app-color-warning-text);
+      box-shadow: var(--app-shadow-sm);
     }
 
     .date-stack-card {
       position: absolute;
       inset: 0;
-      border: 1px solid var(--app-color-amber-300);
+      border: 1px solid var(--app-color-warning-border);
       border-radius: var(--app-radius-md);
-      box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+      box-shadow: var(--app-shadow-sm);
       pointer-events: none;
     }
 
@@ -377,7 +377,7 @@ export class PollCard extends LitElement {
       left: 4px;
       right: 4px;
       transform: translateY(5px);
-      background-color: var(--app-color-amber-100);
+      background-color: var(--app-color-warning-surface);
     }
 
     .date-stack-card.layer-2 {
@@ -385,7 +385,7 @@ export class PollCard extends LitElement {
       left: 8px;
       right: 8px;
       transform: translateY(10px);
-      background-color: var(--app-color-amber-200);
+      background-color: var(--app-color-warning-surface-alt);
     }
 
     :host([cancelled]) .date-stack date-box {
@@ -431,14 +431,15 @@ export class PollCard extends LitElement {
     }
 
     .badge.poll {
-      background-color: var(--app-color-amber-200);
-      color: var(--app-color-amber-900);
-      border: 1px solid var(--app-color-amber-400);
+      background-color: var(--app-color-warning-surface-alt);
+      color: var(--app-color-warning-text);
+      border: 1px solid var(--app-color-warning-border);
     }
 
     .badge.cancelled {
-      background-color: var(--app-color-text-secondary);
-      color: white;
+      background-color: var(--app-color-badge-neutral-bg);
+      color: var(--app-color-badge-neutral-text);
+      border: 1px solid transparent;
     }
 
     .meta {
@@ -473,6 +474,15 @@ export class PollCard extends LitElement {
 
     .description > p:last-child {
       margin-bottom: 0;
+    }
+
+    a {
+      color: var(--app-color-primary);
+    }
+
+    a:focus-visible {
+      outline: 2px solid var(--app-color-focus);
+      outline-offset: 2px;
     }
 
     :host(:not([selected])) a {
@@ -614,7 +624,7 @@ export class PollCard extends LitElement {
     }
 
     .option-response {
-      background: var(--app-color-amber-100);
+      background: var(--app-color-warning-surface);
       padding: 0 var(--app-spacing-sm);
       border-top: 1px solid var(--app-color-border);
     }
@@ -632,11 +642,12 @@ export class PollCard extends LitElement {
       cursor: pointer;
       align-items: center;
       justify-content: center;
-      color: var(--app-color-amber-800);
+      color: var(--app-color-warning-text);
+      border-top: 1px solid var(--app-color-border);
     }
 
     .closer:hover {
-      background-color: var(--app-color-amber-200);
+      background-color: var(--app-color-warning-surface-alt);
     }
 
     .closer app-icon {
