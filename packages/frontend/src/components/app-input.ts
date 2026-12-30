@@ -89,14 +89,18 @@ export class AppInput extends LitElement {
     }
 
     .error-message {
+      display: none;
       font-size: var(--app-font-size-sm);
       color: var(--app-color-danger-text);
       margin-top: var(--app-spacing-xs);
     }
 
-    :host([invalid]) input,
-    :host([invalid]) textarea {
+    :is(input, textarea):user-invalid {
       border-color: var(--app-color-danger-border);
+    }
+
+    :is(input, textarea):user-invalid ~ .error-message {
+      display: block;
     }
   `;
 
