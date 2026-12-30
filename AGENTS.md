@@ -67,6 +67,7 @@ The entire project is deployed to Firebase. The project uses configuration swapp
   - `npm run deploy-prod-api`: Builds the backend and deploys API functions to the production environment.
   - `npm run deploy-prod-all`: Builds frontend with `live` configuration and deploys everything to production.
   - `npm run deploy-prod-test`: Deploys the frontend to a preview channel (`test`) in the production project.
+  - `npm run deploy-prod-beta`: Deploys the frontend to the `beta` hosting target in the production project using the `live` configuration.
   - `npm run deploy-staging`: Deploys the frontend to staging using the `staging` configuration.
   - `npm run deploy-staging-api`: Builds the backend and deploys API functions to staging.
   - `npm run deploy-staging-all`: Deploys everything to staging.

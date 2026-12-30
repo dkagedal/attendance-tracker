@@ -27,6 +27,7 @@
     "deploy-staging-api": "npm run build -w backend && firebase --project staging deploy --only functions:main:api",
     "deploy-staging-all": "APP_ENV=staging npm run build -w frontend && firebase --project staging deploy",
     "deploy-prod-test": "APP_ENV=test      npm run build -w frontend && firebase --project prod    hosting:channel:deploy test",
+    "deploy-prod-beta": "APP_ENV=live      npm run build -w frontend && firebase --project prod    --config firebase-beta.json deploy --only hosting",
     "seed": "npm run seed -w backend",
     "prepare": "node scripts/select-config.js"
   },
