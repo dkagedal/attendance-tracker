@@ -1,5 +1,5 @@
 import "./profile-editor";
-import { LitElement, html, css } from "lit";
+import { LitElement, html, css, nothing } from "lit";
 import { customElement, property, query, state } from "lit/decorators.js";
 import "./app-drawer";
 import { AppDrawer } from "./app-drawer";
@@ -291,6 +291,74 @@ export class AppMain extends LitElement {
         );
       }
     }
+
+    if (
+      changedProperties.has("currentView") ||
+      changedProperties.has("bandid") ||
+      changedProperties.has("bands") ||
+      changedProperties.has("firebaseUser")
+    ) {
+      this.updateDocumentTitle();
+    }
+  }
+
+  private updateDocumentTitle() {
+    if (!this.firebaseUser) {
+      document.title = "Kommer";
+      return;
+    }
+    const bandName = this.bandid ? this.bands[this.bandid]?.display_name : "";
+    const withBand = (label: string) =>
+      bandName ? `${label} – ${bandName} | Kommer` : `${label} | Kommer`;
+
+    switch (this.currentView) {
+      case "overview":
+        document.title = withBand("Översikt");
+        break;
+      case "calendar":
+        document.title = withBand("Kalenderprenumeration");
+        break;
+      case "apikeys":
+        document.title = "API-nycklar | Kommer";
+        break;
+      case "schedule":
+      default:
+        document.title = withBand("Schema");
+        break;
+    }
+  }
+
+  private selectAddDialogMode(mode: "event" | "poll") {
+    this.addDialogMode = mode;
+    if (mode === "poll") {
+      this.updateComplete.then(() => {
+        this.addDialogPollEditor?.reset();
+      });
+    }
+  }
+
+  private handleAddDialogTabKeydown(e: KeyboardEvent) {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+    e.preventDefault();
+    const order: Array<"event" | "poll"> = ["event", "poll"];
+    const currentIndex = order.indexOf(this.addDialogMode);
+    let nextIndex = currentIndex;
+    if (e.key === "Home") {
+      nextIndex = 0;
+    } else if (e.key === "End") {
+      nextIndex = order.length - 1;
+    } else {
+      const delta = e.key === "ArrowLeft" ? -1 : 1;
+      nextIndex = (currentIndex + delta + order.length) % order.length;
+    }
+    const nextMode = order[nextIndex];
+    this.selectAddDialogMode(nextMode);
+    this.updateComplete.then(() => {
+      const nextTab = this.renderRoot.querySelector(
+        `#add-tab-${nextMode}`
+      ) as HTMLElement | null;
+      nextTab?.focus();
+    });
   }
 
   // Callback when the Firebase login stat changed.
@@ -496,18 +564,32 @@ export class AppMain extends LitElement {
     }
 
     .menu-divider {
+      border: none;
       height: 1px;
       background-color: var(--app-color-border);
       margin: var(--app-spacing-xs) 0;
     }
 
     /* Drawer Items */
+    .drawer-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
     .drawer-item {
+      width: 100%;
+      background: transparent;
+      text-align: left;
+      font-family: var(--app-font-family);
+      font-size: inherit;
+      color: inherit;
       padding: var(--app-spacing-sm) var(--app-spacing-md);
       cursor: pointer;
       border: 1px solid transparent;
       border-radius: var(--app-radius-sm);
       margin-bottom: var(--app-spacing-xs);
+      display: block;
     }
 
     .drawer-item:hover {
@@ -549,6 +631,7 @@ export class AppMain extends LitElement {
 
     .mode-tab {
       flex: 1;
+      position: relative;
       border: 1px solid transparent;
       background: transparent;
       padding: var(--app-spacing-xs) var(--app-spacing-sm);
@@ -566,33 +649,77 @@ export class AppMain extends LitElement {
       outline-offset: -2px;
     }
 
-    .mode-tab.active {
+    .mode-tab[aria-selected="true"] {
       background: var(--app-color-surface);
       color: var(--app-color-primary);
       border-color: var(--app-color-border);
       box-shadow: var(--app-shadow-sm);
     }
 
-    .loading-bar {
+    .mode-tab[aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 8px 0;
+      border-block-end: 2px solid var(--app-color-primary);
+    }
+
+    progress.loading-bar {
+      appearance: none;
+      border: 0 solid;
+      overflow: clip;
+      container-type: inline-size;
       position: fixed;
       top: var(--header-height);
       left: 0;
       width: 100%;
       height: 4px;
+      background: transparent;
+      z-index: 99;
+      --progress-bar-indeterminate-size: 40%;
+      --progress-bar-indeterminate-duration: 1.2s;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      progress.loading-bar {
+        --progress-bar-indeterminate-duration: 8s;
+      }
+    }
+
+    progress.loading-bar::-webkit-progress-bar {
+      background: transparent;
+    }
+
+    progress.loading-bar::-webkit-progress-value {
       background: linear-gradient(
         90deg,
         var(--app-color-primary) 0%,
         var(--app-color-secondary) 100%
       );
-      animation: loading 1s infinite;
+      animation: progress-bar-indeterminate
+        var(--progress-bar-indeterminate-duration) infinite linear;
     }
 
-    @keyframes loading {
-      0% {
-        transform: translateX(-100%);
+    progress.loading-bar::-moz-progress-bar {
+      background: linear-gradient(
+        90deg,
+        var(--app-color-primary) 0%,
+        var(--app-color-secondary) 100%
+      );
+      animation: progress-bar-indeterminate
+        var(--progress-bar-indeterminate-duration) infinite linear;
+    }
+
+    @keyframes progress-bar-indeterminate {
+      from,
+      to {
+        inline-size: var(--progress-bar-indeterminate-size);
+        margin-right: auto;
       }
-      100% {
-        transform: translateX(100%);
+      from {
+        translate: -100%;
+      }
+      to {
+        translate: 100cqi;
       }
     }
 
@@ -611,13 +738,17 @@ export class AppMain extends LitElement {
       }
 
       .drawer-item.selected,
-      .mode-tab.active {
+      .mode-tab[aria-selected="true"] {
         background-color: Highlight;
         color: HighlightText;
         border-color: Highlight;
       }
 
-      .loading-bar {
+      progress.loading-bar::-webkit-progress-value {
+        background: Highlight;
+      }
+
+      progress.loading-bar::-moz-progress-bar {
         background: Highlight;
       }
     }
@@ -626,59 +757,80 @@ export class AppMain extends LitElement {
   renderDrawer() {
     const bands = Object.entries(this.bands);
     return html`
-      <div class="drawer-list">
-        ${repeat(
-          bands,
-          ([bandid, band]) =>
-            html`
-              <div
-                class="drawer-item ${bandid === this.bandid ? "selected" : ""}"
-                @click=${() => {
-                  this.selectBand(bandid);
-                  this.drawer.close();
-                }}
-              >
-                ${band.display_name}
-              </div>
-            `
-        )}
-      </div>
-      <div class="menu-divider"></div>
-      <div class="drawer-list">
-        <div
-          class="drawer-item ${this.currentView === "schedule"
-            ? "selected"
-            : ""}"
-          @click=${() => {
-            this.currentView = "schedule";
-            this.drawer.close();
-          }}
-        >
-          Schema
-        </div>
-        <div
-          class="drawer-item ${this.currentView === "overview"
-            ? "selected"
-            : ""}"
-          @click=${() => {
-            this.currentView = "overview";
-            this.drawer.close();
-          }}
-        >
-          Översikt
-        </div>
-        <div
-          class="drawer-item ${this.currentView === "calendar"
-            ? "selected"
-            : ""}"
-          @click=${() => {
-            this.currentView = "calendar";
-            this.drawer.close();
-          }}
-        >
-          Kalenderprenumeration
-        </div>
-      </div>
+      <nav aria-label="Band och vyer">
+        <ul class="drawer-list" aria-label="Organisationer">
+          ${repeat(
+            bands,
+            ([bandid]) => bandid,
+            ([bandid, band]) =>
+              html`
+                <li>
+                  <button
+                    type="button"
+                    class="drawer-item ${bandid === this.bandid
+                      ? "selected"
+                      : ""}"
+                    aria-current=${bandid === this.bandid ? "true" : nothing}
+                    @click=${() => {
+                      this.selectBand(bandid);
+                      this.drawer.close();
+                    }}
+                  >
+                    ${band.display_name}
+                  </button>
+                </li>
+              `
+          )}
+        </ul>
+        <hr class="menu-divider" aria-hidden="true" />
+        <ul class="drawer-list" aria-label="Vyer">
+          <li>
+            <button
+              type="button"
+              class="drawer-item ${this.currentView === "schedule"
+                ? "selected"
+                : ""}"
+              aria-current=${this.currentView === "schedule" ? "page" : nothing}
+              @click=${() => {
+                this.currentView = "schedule";
+                this.drawer.close();
+              }}
+            >
+              Schema
+            </button>
+          </li>
+          <li>
+            <button
+              type="button"
+              class="drawer-item ${this.currentView === "overview"
+                ? "selected"
+                : ""}"
+              aria-current=${this.currentView === "overview" ? "page" : nothing}
+              @click=${() => {
+                this.currentView = "overview";
+                this.drawer.close();
+              }}
+            >
+              Översikt
+            </button>
+          </li>
+          <li>
+            <button
+              type="button"
+              class="drawer-item ${this.currentView === "calendar"
+                ? "selected"
+                : ""}"
+              aria-current=${this.currentView === "calendar" ? "page" : nothing}
+              @click=${() => {
+                this.currentView = "calendar";
+                this.drawer.close();
+              }}
+            >
+              Kalenderprenumeration
+            </button>
+          </li>
+        </ul>
+      </nav>
     `;
   }
 
@@ -695,9 +847,10 @@ export class AppMain extends LitElement {
       <app-menu
         id="profile-menu"
         icon="account_circle"
+        label="Profilmeny"
         triggerStyle="color: var(--app-color-header-text); --app-color-hover: rgb(255 255 255 / 0.15); --app-color-focus: var(--header-action-focus);"
       >
-        <div class="menu-item" style="cursor: default;">
+        <div class="menu-header">
           <div style="display: flex; flex-direction: column;">
             <span style="font-weight: bold;">${displayName}</span>
             ${secondary
@@ -710,8 +863,9 @@ export class AppMain extends LitElement {
               : ""}
           </div>
         </div>
-        <div class="menu-divider"></div>
-        <div
+        <hr class="menu-divider" aria-hidden="true" />
+        <button
+          type="button"
           class="menu-item"
           @click=${() => {
             this.editProfile();
@@ -720,8 +874,9 @@ export class AppMain extends LitElement {
         >
           <app-icon icon="edit" style="font-size: 20px;"></app-icon>
           <span>Redigera profil...</span>
-        </div>
-        <div
+        </button>
+        <button
+          type="button"
           class="menu-item"
           @click=${() => {
             this.currentView = "apikeys";
@@ -730,8 +885,9 @@ export class AppMain extends LitElement {
         >
           <app-icon icon="key" style="font-size: 20px;"></app-icon>
           <span>API-nycklar</span>
-        </div>
-        <div
+        </button>
+        <button
+          type="button"
           class="menu-item"
           @click=${() => {
             signOut(this.auth);
@@ -740,7 +896,7 @@ export class AppMain extends LitElement {
         >
           <app-icon icon="exit_to_app" style="font-size: 20px;"></app-icon>
           <span>Logga ut</span>
-        </div>
+        </button>
       </app-menu>
     `;
   }
@@ -750,6 +906,7 @@ export class AppMain extends LitElement {
       <band-schedule
         id="band"
         bandid=${this.bandid}
+        bandName=${this.bands[this.bandid]?.display_name || ""}
         uid=${this.firebaseUser.uid}
         ?isAdmin=${!!this.membership?.admin}
         @loaded=${() => {
@@ -761,6 +918,7 @@ export class AppMain extends LitElement {
         <app-button
           variant="primary"
           icon="add"
+          label="Ny händelse eller omröstning"
           style="border-radius: 9999px; padding: 16px; box-shadow: var(--app-shadow-lg);"
           @click=${() => this.addNewEvent()}
         ></app-button>
@@ -772,36 +930,48 @@ export class AppMain extends LitElement {
           : "Ny händelse"}
         hideCloseButton
       >
-        <div class="mode-toggle" role="tablist">
+        <div
+          class="mode-toggle"
+          role="tablist"
+          focusgroup="tablist nomemory"
+          aria-label="Typ av objekt"
+          @keydown=${this.handleAddDialogTabKeydown}
+        >
           <button
             type="button"
+            id="add-tab-event"
             role="tab"
-            class="mode-tab ${this.addDialogMode === "event" ? "active" : ""}"
+            class="mode-tab"
             aria-selected=${this.addDialogMode === "event" ? "true" : "false"}
-            @click=${() => {
-              this.addDialogMode = "event";
-            }}
+            tabindex=${this.addDialogMode === "event" ? "0" : "-1"}
+            ?focusgroupstart=${this.addDialogMode === "event"}
+            @click=${() => this.selectAddDialogMode("event")}
           >
             Händelse
           </button>
           <button
             type="button"
+            id="add-tab-poll"
             role="tab"
-            class="mode-tab ${this.addDialogMode === "poll" ? "active" : ""}"
+            class="mode-tab"
             aria-selected=${this.addDialogMode === "poll" ? "true" : "false"}
-            @click=${() => {
-              this.addDialogMode = "poll";
-              this.updateComplete.then(() => {
-                this.addDialogPollEditor?.reset();
-              });
-            }}
+            tabindex=${this.addDialogMode === "poll" ? "0" : "-1"}
+            ?focusgroupstart=${this.addDialogMode === "poll"}
+            @click=${() => this.selectAddDialogMode("poll")}
           >
             Datumomröstning
           </button>
         </div>
-        ${this.addDialogMode === "poll"
-          ? html`<poll-editor id="add-dialog-poll-editor"></poll-editor>`
-          : html`<event-editor id="add-dialog-editor"></event-editor>`}
+        <div
+          role="tabpanel"
+          aria-labelledby=${this.addDialogMode === "poll"
+            ? "add-tab-poll"
+            : "add-tab-event"}
+        >
+          ${this.addDialogMode === "poll"
+            ? html`<poll-editor id="add-dialog-poll-editor"></poll-editor>`
+            : html`<event-editor id="add-dialog-editor"></event-editor>`}
+        </div>
         <app-button
           slot="primaryAction"
           variant="primary"
@@ -844,7 +1014,10 @@ export class AppMain extends LitElement {
 
   renderProgress() {
     if (this.isLoading() || this.loadingSchedule) {
-      return html`<div class="loading-bar"></div>`;
+      return html`<progress
+        class="loading-bar"
+        aria-label="Laddar..."
+      ></progress>`;
     }
     return "";
   }
@@ -1078,22 +1251,23 @@ export class AppMain extends LitElement {
       ${this.firebaseUser == null && !this.isLoading()
         ? ""
         : html`
-            <div class="app-header">
+            <header class="app-header">
               <app-button
                 class="header-action"
                 variant="icon"
                 icon="menu"
+                label="Öppna meny"
                 @click=${() => {
                   this.drawer.open = true;
                 }}
               ></app-button>
               <div class="app-title">Kommer</div>
               ${this.renderProfileMenu()}
-            </div>
+            </header>
           `}
       ${this.renderProgress()}
 
-      <div
+      <main
         class="main-content"
         style="${this.firebaseUser == null && !this.isLoading()
           ? "margin-top: 0;"
@@ -1117,7 +1291,7 @@ export class AppMain extends LitElement {
           )}
           ${this.renderMain()}
         </div>
-      </div>
+      </main>
     `;
   }
 }

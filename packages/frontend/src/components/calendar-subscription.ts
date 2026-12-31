@@ -279,7 +279,7 @@ export class CalendarSubscription extends LitElement {
       margin-bottom: var(--app-spacing-md);
     }
 
-    h2 {
+    h1 {
       margin: 0;
       color: var(--app-color-text);
       font-size: var(--app-font-size-xl);
@@ -456,7 +456,7 @@ export class CalendarSubscription extends LitElement {
             label="Tillbaka"
             @click=${() => this.dispatchEvent(new CustomEvent("back"))}
           ></app-button>
-          <h2>${title}</h2>
+          <h1>${title}</h1>
         </div>
 
         <p class="lead">

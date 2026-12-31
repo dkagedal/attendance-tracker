@@ -37,23 +37,12 @@ export class MiniRoster extends LitElement {
         this.members,
         (member) => member.id,
         (member) => html`
-          <response-chip
-            response=${this.responses[member.id]}
-            @click=${() => this.clickOne(member.id)}
+          <response-chip response=${this.responses[member.id]}
             >${member.display_name}</response-chip
           >
         `
       )}
     `;
-  }
-
-  clickOne(uid: string) {
-    let event = new CustomEvent("click-participant", {
-      detail: {
-        uid: uid,
-      },
-    });
-    this.dispatchEvent(event);
   }
 }
 

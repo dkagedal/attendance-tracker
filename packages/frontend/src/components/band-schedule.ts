@@ -35,6 +35,9 @@ export class BandSchedule extends LitElement {
   @property({ type: String })
   bandid: string | null = null;
 
+  @property({ type: String })
+  bandName: string = "";
+
   @property({ type: Boolean })
   isAdmin = false;
 
@@ -226,6 +229,17 @@ export class BandSchedule extends LitElement {
         margin: auto;
         gap: var(--app-spacing-md);
       }
+      .visually-hidden {
+        position: absolute !important;
+        clip-path: inset(50%) !important;
+        overflow: hidden !important;
+        width: 1px !important;
+        height: 1px !important;
+        margin: -1px !important;
+        padding: 0 !important;
+        border: 0 !important;
+        white-space: nowrap !important;
+      }
     `;
   }
 
@@ -234,6 +248,9 @@ export class BandSchedule extends LitElement {
 
     return html`
       <div class="top" @click=${(_: Event) => this.setSelectedId(null)}>
+        <h1 class="visually-hidden">
+          ${this.bandName ? `Schema – ${this.bandName}` : "Schema"}
+        </h1>
         <div class="list">
           ${repeat(
             items,

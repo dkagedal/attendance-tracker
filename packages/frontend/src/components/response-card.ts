@@ -61,6 +61,11 @@ export class ResponseCard extends LitElement {
     }
 
     .view-container {
+      width: 100%;
+      border: none;
+      background: transparent;
+      text-align: left;
+      font-family: var(--app-font-family);
       display: flex;
       align-items: center;
       gap: var(--app-spacing-sm);
@@ -72,6 +77,11 @@ export class ResponseCard extends LitElement {
 
     .view-container:hover {
       background-color: var(--app-color-hover);
+    }
+
+    .view-container:focus-visible {
+      outline: 2px solid var(--app-color-focus);
+      outline-offset: -2px;
     }
 
     .response-icon {
@@ -211,14 +221,25 @@ export class ResponseCard extends LitElement {
     if (this.mode === "view") {
       const { text } = this.getIconAndText();
       return html`
-        <div class="container view-container">
-          <response-icon .response=${this.response}></response-icon>
+        <button
+          type="button"
+          class="container view-container"
+          aria-label="Ändra svar: ${text}"
+          @click=${(ev: Event) => {
+            ev.stopPropagation();
+            this.mode = "edit";
+          }}
+        >
+          <response-icon
+            .response=${this.response}
+            ?decorative=${!this.comment}
+          ></response-icon>
           <span class="response-text">${text}</span>
           <app-icon
             icon="edit"
             style="color: var(--app-color-text-secondary);"
           ></app-icon>
-        </div>
+        </button>
       `;
     }
 
@@ -232,7 +253,11 @@ export class ResponseCard extends LitElement {
               this.handleResponseClick("yes");
             }}
           >
-            <response-icon slot="icon" response="yes"></response-icon>
+            <response-icon
+              slot="icon"
+              response="yes"
+              decorative
+            ></response-icon>
             Kommer
           </app-button>
           <app-button
@@ -242,7 +267,11 @@ export class ResponseCard extends LitElement {
               this.handleResponseClick("sub");
             }}
           >
-            <response-icon slot="icon" response="sub"></response-icon>
+            <response-icon
+              slot="icon"
+              response="sub"
+              decorative
+            ></response-icon>
             Vikarie
           </app-button>
           <app-button
@@ -252,7 +281,7 @@ export class ResponseCard extends LitElement {
               this.handleResponseClick("no");
             }}
           >
-            <response-icon slot="icon" response="no"></response-icon>
+            <response-icon slot="icon" response="no" decorative></response-icon>
             Kan inte
           </app-button>
         </div>

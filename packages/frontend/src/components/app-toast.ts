@@ -8,7 +8,7 @@ export class AppToast extends LitElement {
 
   static styles = css`
     :host {
-      display: flex;
+      display: block;
       background: var(--app-color-warning-surface);
       color: var(--app-color-text);
       border-radius: var(--app-radius-lg);
@@ -17,11 +17,15 @@ export class AppToast extends LitElement {
       margin-bottom: var(--app-spacing-md);
       transition: box-shadow 0.2s ease-in-out, transform 0.2s ease-in-out;
       border: 1px solid var(--app-color-warning-border);
+      text-align: left;
+    }
+
+    .toast-region {
+      display: flex;
       align-items: center;
       justify-content: space-between;
       gap: var(--app-spacing-md);
       flex-wrap: wrap;
-      text-align: left;
     }
 
     .toast-content {
@@ -37,19 +41,28 @@ export class AppToast extends LitElement {
       background: var(--app-color-danger-surface);
       color: var(--app-color-danger-text);
       border-color: var(--app-color-danger-border);
+      text-align: center;
+    }
+
+    :host([error]) .toast-region {
       flex-direction: column;
       justify-content: center;
-      text-align: center;
     }
   `;
 
   render() {
     return html`
-      <span class="toast-content">
-        <slot></slot>
-      </span>
-      <div class="toast-actions">
-        <slot name="actions"></slot>
+      <div
+        class="toast-region"
+        role=${this.error ? "alert" : "status"}
+        aria-live=${this.error ? "assertive" : "polite"}
+      >
+        <span class="toast-content">
+          <slot></slot>
+        </span>
+        <div class="toast-actions">
+          <slot name="actions"></slot>
+        </div>
       </div>
     `;
   }

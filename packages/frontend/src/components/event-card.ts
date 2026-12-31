@@ -16,7 +16,6 @@ import "./attendance-progress-bar";
 import "./response-icon";
 import "./mini-roster";
 import "./response-card";
-import { ResponseCard } from "./response-card";
 import "./app-menu";
 import { AppMenu } from "./app-menu";
 import "./app-dialog";
@@ -171,6 +170,24 @@ export class EventCard extends LitElement {
     }
   };
 
+  private handleToggle = (ev: Event) => {
+    ev.stopPropagation();
+    if (this.event?.cancelled) return;
+    if (this.selected) {
+      this.dispatchEvent(
+        new CustomEvent("close", { bubbles: true, composed: true })
+      );
+    } else {
+      this.dispatchEvent(
+        new CustomEvent("select", {
+          bubbles: true,
+          composed: true,
+          detail: this.event,
+        })
+      );
+    }
+  };
+
   private handleClose = (ev: MouseEvent) => {
     ev.stopPropagation();
     this.dispatchEvent(
@@ -296,6 +313,25 @@ export class EventCard extends LitElement {
       font-weight: var(--app-font-weight-bold);
       color: var(--app-color-text);
       margin: 0;
+    }
+
+    .card-toggle {
+      background: transparent;
+      border: none;
+      padding: 0;
+      margin: 0;
+      font: inherit;
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+      display: block;
+      width: 100%;
+      border-radius: var(--app-radius-sm);
+    }
+
+    .card-toggle:focus-visible {
+      outline: 2px solid var(--app-color-focus);
+      outline-offset: 2px;
     }
 
     .meta {
@@ -475,17 +511,26 @@ export class EventCard extends LitElement {
 
     .closer {
       display: flex;
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-top: 1px solid var(--app-color-border);
+      padding: 0;
       height: 1.5em;
       cursor: pointer;
       align-items: center;
       justify-content: center;
       color: var(--app-color-primary);
-      border-top: 1px solid var(--app-color-border);
     }
 
     .closer:hover {
       background-color: var(--app-color-primary-surface);
       color: var(--app-color-primary-text);
+    }
+
+    .closer:focus-visible {
+      outline: 2px solid var(--app-color-focus);
+      outline-offset: -2px;
     }
 
     .closer app-icon {
@@ -579,10 +624,14 @@ export class EventCard extends LitElement {
 
   renderMenu() {
     return html`
-      <app-menu id="action-menu">
+      <app-menu
+        id="action-menu"
+        label="Åtgärder för ${this.event?.type || "händelse"}"
+      >
         ${this.event?.cancelled
           ? html`
-              <div
+              <button
+                type="button"
                 class="menu-item"
                 @click=${async (ev: Event) => {
                   ev.stopPropagation();
@@ -594,8 +643,9 @@ export class EventCard extends LitElement {
               >
                 <app-icon icon="history"></app-icon>
                 <span>Återställ</span>
-              </div>
-              <div
+              </button>
+              <button
+                type="button"
                 class="menu-item delete"
                 @click=${(ev: Event) => {
                   ev.stopPropagation();
@@ -605,10 +655,11 @@ export class EventCard extends LitElement {
               >
                 <app-icon icon="delete"></app-icon>
                 <span>Radera</span>
-              </div>
+              </button>
             `
           : html`
-              <div
+              <button
+                type="button"
                 class="menu-item"
                 @click=${(ev: Event) => {
                   ev.stopPropagation();
@@ -618,8 +669,9 @@ export class EventCard extends LitElement {
               >
                 <app-icon icon="edit"></app-icon>
                 <span>Redigera händelse</span>
-              </div>
-              <div
+              </button>
+              <button
+                type="button"
                 class="menu-item"
                 @click=${async (ev: Event) => {
                   ev.stopPropagation();
@@ -631,7 +683,7 @@ export class EventCard extends LitElement {
               >
                 <app-icon icon="cancel"></app-icon>
                 <span>Ställ in</span>
-              </div>
+              </button>
             `}
       </app-menu>
     `;
@@ -665,7 +717,20 @@ export class EventCard extends LitElement {
         ></date-box>
 
         <div class="info">
-          <h3 class="title truncate-in-summary">${this.event.type}</h3>
+          <h2 class="title truncate-in-summary">
+            ${this.cancelled
+              ? this.event.type
+              : html`
+                  <button
+                    type="button"
+                    class="card-toggle truncate-in-summary"
+                    aria-expanded=${this.selected ? "true" : "false"}
+                    @click=${this.handleToggle}
+                  >
+                    ${this.event.type}
+                  </button>
+                `}
+          </h2>
           <div class="meta">
             <div class="meta-item">
               <app-icon icon="schedule" style="font-size: 16px;"></app-icon>
@@ -733,17 +798,18 @@ export class EventCard extends LitElement {
                       uid=${this.effectiveUid}
                       @click=${(ev: Event) => {
                         ev.stopPropagation();
-                        const rc = ev.currentTarget as ResponseCard;
-                        if (rc.mode === "view") {
-                          rc.mode = "edit";
-                        }
                       }}
                     ></response-card>
                   `
                 : ""}
-              <div class="closer" @click=${this.handleClose}>
+              <button
+                type="button"
+                class="closer"
+                aria-label="Fäll ihop ${this.event.type}"
+                @click=${this.handleClose}
+              >
                 <app-icon icon="arrow_drop_up"></app-icon>
-              </div>
+              </button>
             </div>
           `
         : ""}

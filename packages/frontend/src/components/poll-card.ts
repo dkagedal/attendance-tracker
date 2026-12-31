@@ -17,7 +17,6 @@ import "./attendance-progress-bar";
 import "./response-icon";
 import "./mini-roster";
 import "./response-card";
-import { ResponseCard } from "./response-card";
 import "./app-menu";
 import { AppMenu } from "./app-menu";
 import "./app-dialog";
@@ -211,6 +210,24 @@ export class PollCard extends LitElement {
       ev.stopPropagation();
       this.dispatchEvent(
         new CustomEvent("close", { bubbles: true, composed: true })
+      );
+    }
+  };
+
+  private handleToggle = (ev: Event) => {
+    ev.stopPropagation();
+    if (this.poll?.cancelled) return;
+    if (this.selected) {
+      this.dispatchEvent(
+        new CustomEvent("close", { bubbles: true, composed: true })
+      );
+    } else {
+      this.dispatchEvent(
+        new CustomEvent("select", {
+          bubbles: true,
+          composed: true,
+          detail: this.poll,
+        })
       );
     }
   };
@@ -418,6 +435,25 @@ export class PollCard extends LitElement {
       font-weight: var(--app-font-weight-bold);
       color: var(--app-color-text);
       margin: 0;
+    }
+
+    .card-toggle {
+      background: transparent;
+      border: none;
+      padding: 0;
+      margin: 0;
+      font: inherit;
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+      display: block;
+      width: 100%;
+      border-radius: var(--app-radius-sm);
+    }
+
+    .card-toggle:focus-visible {
+      outline: 2px solid var(--app-color-focus);
+      outline-offset: 2px;
     }
 
     .badge {
@@ -638,16 +674,25 @@ export class PollCard extends LitElement {
 
     .closer {
       display: flex;
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-top: 1px solid var(--app-color-border);
+      padding: 0;
       height: 1.5em;
       cursor: pointer;
       align-items: center;
       justify-content: center;
       color: var(--app-color-warning-text);
-      border-top: 1px solid var(--app-color-border);
     }
 
     .closer:hover {
       background-color: var(--app-color-warning-surface-alt);
+    }
+
+    .closer:focus-visible {
+      outline: 2px solid var(--app-color-focus);
+      outline-offset: -2px;
     }
 
     .closer app-icon {
@@ -790,10 +835,6 @@ export class PollCard extends LitElement {
             uid=${this.effectiveUid}
             @click=${(ev: Event) => {
               ev.stopPropagation();
-              const rc = ev.currentTarget as ResponseCard;
-              if (rc.mode === "view") {
-                rc.mode = "edit";
-              }
             }}
           ></response-card>
         </div>
@@ -803,10 +844,14 @@ export class PollCard extends LitElement {
 
   private renderMenu() {
     return html`
-      <app-menu id="action-menu">
+      <app-menu
+        id="action-menu"
+        label="Åtgärder för ${this.poll?.type || "omröstning"}"
+      >
         ${this.poll?.cancelled
           ? html`
-              <div
+              <button
+                type="button"
                 class="menu-item"
                 @click=${async (ev: Event) => {
                   ev.stopPropagation();
@@ -818,8 +863,9 @@ export class PollCard extends LitElement {
               >
                 <app-icon icon="history"></app-icon>
                 <span>Återställ</span>
-              </div>
-              <div
+              </button>
+              <button
+                type="button"
                 class="menu-item delete"
                 @click=${(ev: Event) => {
                   ev.stopPropagation();
@@ -829,10 +875,11 @@ export class PollCard extends LitElement {
               >
                 <app-icon icon="delete"></app-icon>
                 <span>Radera</span>
-              </div>
+              </button>
             `
           : html`
-              <div
+              <button
+                type="button"
                 class="menu-item"
                 @click=${(ev: Event) => {
                   ev.stopPropagation();
@@ -842,8 +889,9 @@ export class PollCard extends LitElement {
               >
                 <app-icon icon="edit"></app-icon>
                 <span>Redigera omröstning</span>
-              </div>
-              <div
+              </button>
+              <button
+                type="button"
                 class="menu-item"
                 @click=${async (ev: Event) => {
                   ev.stopPropagation();
@@ -855,7 +903,7 @@ export class PollCard extends LitElement {
               >
                 <app-icon icon="cancel"></app-icon>
                 <span>Ställ in</span>
-              </div>
+              </button>
             `}
       </app-menu>
     `;
@@ -895,7 +943,20 @@ export class PollCard extends LitElement {
 
         <div class="info">
           <div class="title-row">
-            <h3 class="title truncate-in-summary">${this.poll.type}</h3>
+            <h2 class="title truncate-in-summary">
+              ${this.cancelled
+                ? this.poll.type
+                : html`
+                    <button
+                      type="button"
+                      class="card-toggle truncate-in-summary"
+                      aria-expanded=${this.selected ? "true" : "false"}
+                      @click=${this.handleToggle}
+                    >
+                      ${this.poll.type}
+                    </button>
+                  `}
+            </h2>
             <span class="badge poll">Omröstning</span>
           </div>
           <div class="meta">
@@ -951,9 +1012,14 @@ export class PollCard extends LitElement {
       ${this.selected
         ? html`
             <div class="footer">
-              <div class="closer" @click=${this.handleClose}>
+              <button
+                type="button"
+                class="closer"
+                aria-label="Fäll ihop ${this.poll.type}"
+                @click=${this.handleClose}
+              >
                 <app-icon icon="arrow_drop_up"></app-icon>
-              </div>
+              </button>
             </div>
           `
         : ""}

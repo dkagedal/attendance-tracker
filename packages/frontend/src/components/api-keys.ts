@@ -125,8 +125,9 @@ export class ApiKeys extends LitElement {
       max-width: 800px;
       margin: 0 auto;
     }
-    h2 {
+    h1 {
       margin-top: 0;
+      font-size: 1.5em;
       color: var(--app-color-primary);
     }
     .key-list {
@@ -231,7 +232,7 @@ export class ApiKeys extends LitElement {
   render() {
     return html`
       <div class="header">
-        <h2>Mina API-nycklar</h2>
+        <h1>Mina API-nycklar</h1>
         <p>
           Här kan du skapa anpassade API-nycklar för att använda med externa
           script och integrationer.
@@ -257,6 +258,7 @@ export class ApiKeys extends LitElement {
                 <app-button
                   variant="icon"
                   icon="content_copy"
+                  label="Kopiera ny API-nyckel"
                   @click=${() => this.copyToken(this.newKeyToken)}
                 ></app-button>
               </div>
@@ -298,14 +300,14 @@ export class ApiKeys extends LitElement {
                 <app-button
                   variant="icon"
                   icon="content_copy"
-                  title="Kopiera"
+                  label="Kopiera ${key.name}"
                   @click=${() => this.copyToken(key.id)}
                 ></app-button>
                 <app-button
                   class="delete-btn"
                   variant="icon"
                   icon="delete"
-                  title="Ta bort"
+                  label="Ta bort ${key.name}"
                   @click=${() => (this.deletingKeyId = key.id)}
                 ></app-button>
               </div>

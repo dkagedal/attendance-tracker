@@ -74,9 +74,29 @@ export class AppDrawer extends LitElement {
     }
   `;
 
+  private handleKeydown = (e: KeyboardEvent) => {
+    if (this.open && e.key === "Escape") {
+      e.preventDefault();
+      this.close();
+    }
+  };
+
+  connectedCallback() {
+    super.connectedCallback();
+    window.addEventListener("keydown", this.handleKeydown);
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    window.removeEventListener("keydown", this.handleKeydown);
+  }
+
   render() {
     return html`
-      <div class="drawer-container ${this.open ? "open" : ""}">
+      <div
+        class="drawer-container ${this.open ? "open" : ""}"
+        ?inert=${!this.open}
+      >
         <div class="overlay" @click=${this.close}></div>
         <div class="drawer">
           <div class="header">

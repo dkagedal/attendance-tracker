@@ -16,7 +16,6 @@ export class ResponseChip extends LitElement {
         padding: 1px;
         border: 1px solid var(--app-color-border);
         border-radius: 3px;
-        cursor: pointer;
         white-space: nowrap;
         overflow: hidden;
         text-align: center;

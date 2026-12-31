@@ -149,6 +149,7 @@ export class AppDialog extends LitElement {
                     <app-button
                       variant="icon"
                       icon="close"
+                      label="Stäng"
                       @click=${this.close}
                     ></app-button>
                   `

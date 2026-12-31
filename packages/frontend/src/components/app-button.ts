@@ -20,6 +20,12 @@ export class AppButton extends LitElement {
   @property({ type: String })
   label = "";
 
+  @property({ type: String })
+  haspopup = "";
+
+  @property({ type: String })
+  expanded = "";
+
   static styles = css`
     :host {
       display: inline-block;
@@ -113,9 +119,12 @@ export class AppButton extends LitElement {
   render() {
     return html`
       <button
+        type="button"
         class="${this.variant}"
         ?disabled=${this.disabled}
         aria-label=${this.label || nothing}
+        aria-haspopup=${this.haspopup || nothing}
+        aria-expanded=${this.expanded || nothing}
         @click=${this.handleClick}
       >
         ${this.icon

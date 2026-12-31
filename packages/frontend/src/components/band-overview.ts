@@ -244,6 +244,27 @@ export class BandOverview extends LitElement {
     }
   }
 
+  private async moveMemberToSection(
+    memberId: string,
+    targetSectionId: string | null
+  ) {
+    if (!this.isAdmin()) return;
+    const member = this.members.find((m) => m.id === memberId);
+    const currentSectionId = member?.section_id || null;
+    if (member && currentSectionId !== targetSectionId) {
+      try {
+        await updateDoc(
+          bandModel(db, this.bandid).member(memberId).dbref.withConverter(null),
+          {
+            section_id: targetSectionId,
+          }
+        );
+      } catch (error) {
+        console.error("Failed to move member to section", error);
+      }
+    }
+  }
+
   private async onDrop(e: DragEvent, targetSectionId: string | null) {
     if (!this.isAdmin()) return;
     e.preventDefault();
@@ -251,21 +272,7 @@ export class BandOverview extends LitElement {
     this.draggedMemberId = null;
 
     if (memberId) {
-      const member = this.members.find((m) => m.id === memberId);
-      if (member && member.section_id !== targetSectionId) {
-        try {
-          await updateDoc(
-            bandModel(db, this.bandid)
-              .member(memberId)
-              .dbref.withConverter(null),
-            {
-              section_id: targetSectionId,
-            }
-          );
-        } catch (error) {
-          console.error("Failed to move member to section", error);
-        }
-      }
+      await this.moveMemberToSection(memberId, targetSectionId);
     }
   }
 
@@ -303,6 +310,14 @@ export class BandOverview extends LitElement {
       overflow: hidden;
       cursor: default;
       position: relative;
+      padding: 0;
+    }
+    button.logo {
+      cursor: pointer;
+    }
+    button.logo:focus-visible {
+      outline: 2px solid var(--app-color-focus);
+      outline-offset: 2px;
     }
     .logo-img {
       width: 100%;
@@ -366,6 +381,25 @@ export class BandOverview extends LitElement {
     .member-name {
       font-weight: var(--app-font-weight-medium);
     }
+    .member-actions {
+      display: flex;
+      align-items: center;
+      gap: var(--app-spacing-xs);
+    }
+    .section-select {
+      font-family: var(--app-font-family);
+      font-size: var(--app-font-size-sm);
+      color: var(--app-color-text);
+      background: var(--app-color-background);
+      border: 1px solid var(--app-color-border-strong);
+      border-radius: var(--app-radius-sm);
+      padding: 4px 8px;
+      max-width: 160px;
+    }
+    .section-select:focus-visible {
+      outline: 2px solid var(--app-color-focus);
+      outline-offset: 1px;
+    }
     .edit-row {
       display: flex;
       align-items: center;
@@ -424,25 +458,12 @@ export class BandOverview extends LitElement {
           <app-button
             variant="icon"
             icon="arrow_back"
+            label="Tillbaka"
             @click=${() => this.dispatchEvent(new CustomEvent("back"))}
           ></app-button>
-          <div
-            class="logo"
-            @click=${() => {
-              if (this.isAdmin() && !this.editingBandLogo) {
-                this.editBandLogoValue = this.bandData.logo || "";
-                this.editingBandLogo = true;
-                this.updateComplete.then(() => {
-                  const input = this.renderRoot.querySelector(
-                    ".logo .edit-row app-input"
-                  ) as HTMLElement;
-                  if (input) setTimeout(() => input.focus(), 0);
-                });
-              }
-            }}
-          >
-            ${this.editingBandLogo
-              ? html`
+          ${this.editingBandLogo
+            ? html`
+                <div class="logo">
                   <div class="edit-row logo-edit-popup">
                     <app-input
                       style="flex: 1; min-width: 0;"
@@ -454,6 +475,7 @@ export class BandOverview extends LitElement {
                     <app-button
                       variant="icon"
                       icon="check"
+                      label="Spara logotyp"
                       @click=${(e: Event) => {
                         e.stopPropagation();
                         this.saveBandLogo();
@@ -462,32 +484,61 @@ export class BandOverview extends LitElement {
                     <app-button
                       variant="icon"
                       icon="close"
+                      label="Avbryt redigering av logotyp"
                       @click=${(e: Event) => {
                         e.stopPropagation();
                         this.editingBandLogo = false;
                       }}
                     ></app-button>
                   </div>
-                `
-              : this.bandData.logo
-              ? html`
-                  <img
-                    class="logo-img"
-                    src="${this.bandData.logo}"
-                    alt="Logo"
-                  />
-                `
-              : html` <app-icon icon="groups"></app-icon> `}
-            ${this.isAdmin() && !this.editingBandLogo
-              ? html`
+                </div>
+              `
+            : this.isAdmin()
+            ? html`
+                <button
+                  type="button"
+                  class="logo"
+                  aria-label="Redigera bandets logotyp"
+                  @click=${() => {
+                    this.editBandLogoValue = this.bandData.logo || "";
+                    this.editingBandLogo = true;
+                    this.updateComplete.then(() => {
+                      const input = this.renderRoot.querySelector(
+                        ".logo .edit-row app-input"
+                      ) as HTMLElement;
+                      if (input) setTimeout(() => input.focus(), 0);
+                    });
+                  }}
+                >
+                  ${this.bandData.logo
+                    ? html`
+                        <img
+                          class="logo-img"
+                          src="${this.bandData.logo}"
+                          alt=""
+                        />
+                      `
+                    : html` <app-icon icon="groups"></app-icon> `}
                   <div
                     style="position: absolute; bottom: 0; right: 0; background: rgba(0,0,0,0.65); color: white; border-top-left-radius: 4px; padding: 2px;"
                   >
                     <app-icon icon="edit" style="font-size: 14px;"></app-icon>
                   </div>
-                `
-              : nothing}
-          </div>
+                </button>
+              `
+            : html`
+                <div class="logo">
+                  ${this.bandData.logo
+                    ? html`
+                        <img
+                          class="logo-img"
+                          src="${this.bandData.logo}"
+                          alt="${this.bandData.display_name} logotyp"
+                        />
+                      `
+                    : html` <app-icon icon="groups"></app-icon> `}
+                </div>
+              `}
 
           <div class="title-area">
             ${this.editingBandName
@@ -501,11 +552,13 @@ export class BandOverview extends LitElement {
                     <app-button
                       variant="icon"
                       icon="check"
+                      label="Spara bandnamn"
                       @click=${this.saveBandName}
                     ></app-button>
                     <app-button
                       variant="icon"
                       icon="close"
+                      label="Avbryt redigering av bandnamn"
                       @click=${() => (this.editingBandName = false)}
                     ></app-button>
                   </div>
@@ -517,6 +570,7 @@ export class BandOverview extends LitElement {
                         <app-button
                           variant="icon"
                           icon="edit"
+                          label="Redigera bandnamn"
                           @click=${async () => {
                             this.editBandNameValue = this.bandData.display_name;
                             this.editingBandName = true;
@@ -564,18 +618,20 @@ export class BandOverview extends LitElement {
                           <app-button
                             variant="icon"
                             icon="check"
+                            label="Spara sektion ${section.name}"
                             @click=${() => this.saveEditedSection(section.id)}
                           ></app-button>
                           <app-button
                             variant="icon"
                             icon="close"
+                            label="Avbryt redigering av ${section.name}"
                             @click=${() => (this.editingSectionId = null)}
                           ></app-button>
                         </div>
                       `
                     : html`
                         <div style="flex: 1;">
-                          <span style="margin-right: 8px;"
+                          <span style="margin-right: 8px;" aria-hidden="true"
                             >${section.emoji}</span
                           >
                           <span>${section.name}</span>
@@ -586,6 +642,7 @@ export class BandOverview extends LitElement {
                                 <app-button
                                   variant="icon"
                                   icon="edit"
+                                  label="Redigera sektion ${section.name}"
                                   @click=${() => {
                                     this.editSectionNameValue = section.name;
                                     this.editSectionEmojiValue = section.emoji;
@@ -595,6 +652,7 @@ export class BandOverview extends LitElement {
                                 <app-button
                                   variant="icon"
                                   icon="delete"
+                                  label="Ta bort sektion ${section.name}"
                                   @click=${() => {
                                     this.deletingSectionId = section.id;
                                   }}
@@ -624,7 +682,9 @@ export class BandOverview extends LitElement {
                 >
                   <div class="section-group-header">
                     <div>
-                      <span style="margin-right: 8px;">❓</span>
+                      <span style="margin-right: 8px;" aria-hidden="true"
+                        >❓</span
+                      >
                       <span>Ingen sektion / Övriga</span>
                     </div>
                   </div>
@@ -665,11 +725,13 @@ export class BandOverview extends LitElement {
                           <app-button
                             variant="icon"
                             icon="check"
+                            label="Spara ny sektion"
                             @click=${this.saveNewSection}
                           ></app-button>
                           <app-button
                             variant="icon"
                             icon="close"
+                            label="Avbryt ny sektion"
                             @click=${() => (this.addingSection = false)}
                           ></app-button>
                         </div>
@@ -721,6 +783,12 @@ export class BandOverview extends LitElement {
   }
 
   private renderMemberItem(member: Member) {
+    const sections = this.bandData?.sections || [];
+    const currentSectionId =
+      member.section_id && sections.some((s) => s.id === member.section_id)
+        ? member.section_id
+        : "";
+
     return html`
       <div
         class="member-item"
@@ -743,11 +811,13 @@ export class BandOverview extends LitElement {
                 <app-button
                   variant="icon"
                   icon="check"
+                  label="Spara ${member.display_name}"
                   @click=${() => this.saveMemberName(member.id)}
                 ></app-button>
                 <app-button
                   variant="icon"
                   icon="close"
+                  label="Avbryt redigering av ${member.display_name}"
                   @click=${() => (this.editingMemberId = null)}
                 ></app-button>
               </div>
@@ -766,21 +836,56 @@ export class BandOverview extends LitElement {
               </div>
               ${this.isAdmin()
                 ? html`
-                    <app-button
-                      variant="icon"
-                      icon="edit"
-                      @click=${async () => {
-                        this.editMemberNameValue = member.display_name;
-                        this.editingMemberId = member.id;
-                        await this.updateComplete;
-                        const input = this.renderRoot.querySelector(
-                          ".member-item app-input"
-                        ) as HTMLElement;
-                        if (input) {
-                          setTimeout(() => input.focus(), 0);
-                        }
-                      }}
-                    ></app-button>
+                    <div class="member-actions">
+                      ${sections.length > 0
+                        ? html`
+                            <select
+                              class="section-select"
+                              aria-label="Sektion för ${member.display_name}"
+                              @change=${(e: Event) => {
+                                const select = e.target as HTMLSelectElement;
+                                this.moveMemberToSection(
+                                  member.id,
+                                  select.value || null
+                                );
+                              }}
+                            >
+                              ${sections.map(
+                                (s) => html`
+                                  <option
+                                    value=${s.id}
+                                    ?selected=${currentSectionId === s.id}
+                                  >
+                                    ${s.emoji ? `${s.emoji} ${s.name}` : s.name}
+                                  </option>
+                                `
+                              )}
+                              <option
+                                value=""
+                                ?selected=${currentSectionId === ""}
+                              >
+                                Ingen sektion / Övriga
+                              </option>
+                            </select>
+                          `
+                        : nothing}
+                      <app-button
+                        variant="icon"
+                        icon="edit"
+                        label="Redigera ${member.display_name}"
+                        @click=${async () => {
+                          this.editMemberNameValue = member.display_name;
+                          this.editingMemberId = member.id;
+                          await this.updateComplete;
+                          const input = this.renderRoot.querySelector(
+                            ".member-item app-input"
+                          ) as HTMLElement;
+                          if (input) {
+                            setTimeout(() => input.focus(), 0);
+                          }
+                        }}
+                      ></app-button>
+                    </div>
                   `
                 : nothing}
             `}
