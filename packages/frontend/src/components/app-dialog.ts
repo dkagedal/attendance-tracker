@@ -133,6 +133,7 @@ export class AppDialog extends LitElement {
     return html`
       <dialog
         closedby="any"
+        aria-modal="true"
         aria-labelledby="dialog-title"
         @close=${this.handleNativeClose}
         @click=${this.handleDialogClick}
